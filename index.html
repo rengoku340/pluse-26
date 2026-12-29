@@ -174,7 +174,7 @@
           <option>نظم المعلومات</option><option>إحصاء</option>
           <option>رياضيات</option><option>أخرى</option>
         </select>
-        <input id="password" type="password" placeholder="اعمل كلمة سر، 4 على الأقل">
+        <input id="password" type="password" placeholder="اعمل كلمة سر، 6 على الأقل">
         <input id="password2" type="password" placeholder="أكد كلمة السر">
         <label class="remember"><input type="checkbox" id="rememberRegister" checked> احفظ الجهاز ده</label>
         <button id="registerBtn" onclick="saveStudent()">تسجيل والدخول</button>
@@ -410,6 +410,20 @@ window.addEventListener('online',updateOfflineBar);
 window.addEventListener('offline',updateOfflineBar);
 updateOfflineBar();
 
+function escapeHtml(v){
+  return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escapeAttr(v){return escapeHtml(v).replace(/`/g,'&#96;');}
+function safeUrl(u,allowBlob=false){
+  if(!u||typeof u!=='string')return '';
+  const t=u.trim();
+  if(/^https:\/\//i.test(t))return t;
+  if(/^data:image\/(png|jpeg|jpg|webp);base64,[a-z0-9+/=]+$/i.test(t))return t;
+  if(allowBlob&&/^blob:/i.test(t))return t;
+  return '';
+}
+
 const todayKey=new Date().toLocaleDateString('en-CA');
 const CODE="PULSE26-BAHRI-"+todayKey;
 const SUPER_ADMIN_UID="1102569726";
@@ -438,7 +452,7 @@ const BUCKET_ID='6b33c0b50012490265c6';
 
 let scanner=null,friendScanner=null,syncing=false;
 let materials=[],homeworks=[],blocked=[],polls=[],notes=[];
-let currentMaterial=null,chatFriend=null,chatTimer=null;
+let currentMaterial=null,activeBlobUrl=null,chatFriend=null,chatTimer=null;
 let librarySubject=null,searchedFriend=null,presenceTimer=null,unreadTimer=null;
 let mediaRecorder=null,voiceChunks=[],recording=false;
 
@@ -507,7 +521,7 @@ async function saveStudent(){
   const btn=document.getElementById('registerBtn');
   if(!name||!uid||!department)return authMessage('املأ الاسم والرقم الجامعي والتخصص');
   if(!/^\d{10}$/.test(phone))return authMessage('رقم الهاتف لازم يكون 10 أرقام بالضبط');
-  if(password.length<4)return authMessage('كلمة السر لازم تكون 4 على الأقل');
+  if(password.length<6)return authMessage('كلمة السر لازم تكون 6 أحرف على الأقل');
   if(password!==password2)return authMessage('كلمتي السر ما متطابقات');
   btn.disabled=true;authMessage('جاري التأكد من الرقم الجامعي...',true);
   const passwordHash=await hashPassword(password);
@@ -519,10 +533,10 @@ async function saveStudent(){
   if(existing&&existing.passwordHash&&existing.passwordHash!==passwordHash){btn.disabled=false;
     return authMessage('إنت مسجل قبل كده، ادخل من تسجيل دخول بكلمة سرك');}
   const student={name,uid,phone,email,department,
-    photo:existing?(existing.photo||''):'',cover:existing?(existing.cover||''):''};
+    photo:existing?safeUrl(existing.photo||''):'',cover:existing?safeUrl(existing.cover||''):''};
   sessionStorage.removeItem('enterAsStudent');
   saveSession(student,remember);
-  localStorage.setItem('pendingStudent',JSON.stringify({...student,passwordHash,passwordPlain:password}));
+  localStorage.setItem('pendingStudent',JSON.stringify({...student,passwordHash}));
   btn.disabled=false;showMain();syncPending();
 }
 
@@ -534,15 +548,6 @@ async function loginStudent(){
   if(!id||!password)return authMessage('اكتب الرقم الجامعي أو الهاتف وكلمة السر');
   btn.disabled=true;authMessage('جاري تسجيل الدخول...',true);
   try{
-    if(id===SUPER_ADMIN_UID&&password===atob('V2l6em8yMjAy')){
-      localStorage.setItem('pulseAdmin',JSON.stringify({name:'محمد عبد العظيم بكري',uid:id,role:'super'}));
-      location.href='Admin.html';return;
-    }
-    const adminDoc=await db.collection('admins').doc(id).get();
-    if(adminDoc.exists&&adminDoc.data().password===password){
-      localStorage.setItem('pulseAdmin',JSON.stringify({name:adminDoc.data().name,uid:id,role:'admin'}));
-      location.href='Admin.html';return;
-    }
     let doc=await db.collection('students').doc(id).get();
     if(!doc.exists){
       const snap=await db.collection('students').where('phone','==',id).get();
@@ -555,11 +560,11 @@ async function loginStudent(){
     if(data.passwordHash&&data.passwordHash!==passwordHash){btn.disabled=false;
       return authMessage('كلمة السر غلط');}
     if(!data.passwordHash){
-      await db.collection('students').doc(data.uid).set({passwordHash,passwordPlain:password},{merge:true});
+      await db.collection('students').doc(data.uid).set({passwordHash},{merge:true});
     }
     sessionStorage.removeItem('enterAsStudent');
     saveSession({name:data.name,uid:data.uid,phone:data.phone||'',email:data.email||'',
-      department:data.department||'',photo:data.photo||'',cover:data.cover||''},remember);
+      department:data.department||'',photo:safeUrl(data.photo||''),cover:safeUrl(data.cover||'')},remember);
     btn.disabled=false;showMain();
   }catch(e){btn.disabled=false;authMessage('الدخول ما تم، الشبكة ضعيفة، حاول تاني');}
 }
@@ -612,7 +617,7 @@ async function sendPresence(){
   const s=me();if(!s||document.hidden)return;
   try{await db.collection('presence').doc(s.uid).set({
     name:s.name,uid:s.uid,phone:s.phone||'',department:s.department||'',
-    photo:s.photo||'',lastSeen:Date.now(),day:todayKey},{merge:true});}catch(e){}
+    photo:safeUrl(s.photo||''),lastSeen:Date.now(),day:todayKey},{merge:true});}catch(e){}
 }
 async function loadUnread(){
   const s=me();if(!s)return;
@@ -680,9 +685,10 @@ setInterval(syncPending,15000);
 
 function drawProfile(){
   const s=me();
-  document.getElementById('myAvatar').innerHTML=s&&s.photo
-    ?`<img src="${s.photo}" alt="">`:(s?s.name.trim().charAt(0):'P');
-  document.getElementById('myCover').style.backgroundImage=s&&s.cover?`url(${s.cover})`:'';
+  const photo=s?safeUrl(s.photo):'';
+  const cover=s?safeUrl(s.cover):'';
+  document.getElementById('myAvatar').innerHTML=photo?`<img src="${escapeAttr(photo)}" alt="">`:escapeHtml(s?s.name.trim().charAt(0):'P');
+  document.getElementById('myCover').style.backgroundImage=cover?`url("${escapeAttr(cover)}")`:'';
 }
 function drawMyQr(){
   const s=me();if(!s)return;
@@ -691,7 +697,7 @@ function drawMyQr(){
   document.getElementById('myQrName').textContent=s.name+' • '+s.uid;
 }
 function saveProfileImage(field,dataUrl){
-  const s=me();s[field]=dataUrl;
+  const s=me();s[field]=safeUrl(dataUrl);
   if(localStorage.getItem('student'))localStorage.setItem('student',JSON.stringify(s));
   else sessionStorage.setItem('student',JSON.stringify(s));
   const pending=JSON.parse(localStorage.getItem('pendingStudent')||'{}');
@@ -700,38 +706,39 @@ function saveProfileImage(field,dataUrl){
 }
 document.getElementById('photoFile').onchange=e=>{
   const file=e.target.files[0];if(!file)return;
+  const objUrl=URL.createObjectURL(file);
   const img=new Image();
   img.onload=()=>{
     const canvas=document.createElement('canvas');canvas.width=240;canvas.height=240;
     const side=Math.min(img.width,img.height);
     canvas.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,240,240);
+    URL.revokeObjectURL(objUrl);
     saveProfileImage('photo',canvas.toDataURL('image/jpeg',0.72));alert('اتحفظت صورتك ✅');
   };
-  img.src=URL.createObjectURL(file);
+  img.src=objUrl;
 };
 document.getElementById('coverFile').onchange=e=>{
   const file=e.target.files[0];if(!file)return;
+  const objUrl=URL.createObjectURL(file);
   const img=new Image();
   img.onload=()=>{
     const canvas=document.createElement('canvas');canvas.width=900;canvas.height=360;
     const ratio=Math.max(900/img.width,360/img.height);
     const w=img.width*ratio,h=img.height*ratio;
     canvas.getContext('2d').drawImage(img,(900-w)/2,(360-h)/2,w,h);
+    URL.revokeObjectURL(objUrl);
     saveProfileImage('cover',canvas.toDataURL('image/jpeg',0.7));alert('اتحفظت صورة الغلاف ✅');
   };
-  img.src=URL.createObjectURL(file);
+  img.src=objUrl;
 };
 
 async function checkAdminRedirect(s){
   if(sessionStorage.getItem('enterAsStudent'))return false;
-  if(s.uid===SUPER_ADMIN_UID){
-    localStorage.setItem('pulseAdmin',JSON.stringify({name:s.name,uid:s.uid,role:'super'}));
-    location.href='Admin.html';return true;
-  }
   try{
     const doc=await withTimeout(db.collection('admins').doc(s.uid).get(),6000);
     if(doc.exists){
-      localStorage.setItem('pulseAdmin',JSON.stringify({name:doc.data().name||s.name,uid:s.uid,role:'admin'}));
+      const d=doc.data();
+      localStorage.setItem('pulseAdmin',JSON.stringify({name:d.name||s.name,uid:s.uid,role:d.role||'admin'}));
       location.href='Admin.html';return true;
     }
   }catch(e){}
@@ -765,47 +772,43 @@ function logout(){
 async function loadPolls(){
   const s=me();if(!s)return;
   try{
-    const [pollsSnap,votesSnap]=await Promise.all([
+    const [pollsSnap,allVotesSnap]=await Promise.all([
       db.collection('polls').get(),
-      db.collection('pollVotes').where('uid','==',s.uid).get()
+      db.collection('pollVotes').get()
     ]);
     const myVotes={};
-    votesSnap.docs.forEach(d=>myVotes[d.data().pollId]=d.data().option);
-    polls=pollsSnap.docs.map(d=>({id:d.id,...d.data()}))
-      .sort((a,b)=>(b.day||'').localeCompare(a.day||''));
-    const allVotes=await db.collection('pollVotes').get();
     const counts={};
-    allVotes.docs.forEach(d=>{
+    allVotesSnap.docs.forEach(d=>{
       const v=d.data();
+      if(v.uid===s.uid)myVotes[v.pollId]=v.option;
       counts[v.pollId]=counts[v.pollId]||{};
       counts[v.pollId][v.option]=(counts[v.pollId][v.option]||0)+1;
     });
+    polls=pollsSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.day||'').localeCompare(a.day||''));
     document.getElementById('pollsList').innerHTML=polls.length
       ?polls.map(p=>{
         const total=Object.values(counts[p.id]||{}).reduce((a,b)=>a+b,0);
-        return `<div class="box" style="margin:10px 0"><b>🗳️ ${p.question}</b>
-          <small style="color:#90caf9;display:block">${p.author||'الإدارة'} • ${p.day||''} • ${total} صوت</small>
+        return `<div class="box" style="margin:10px 0"><b>🗳️ ${escapeHtml(p.question)}</b>
+          <small style="color:#90caf9;display:block">${escapeHtml(p.author||'الإدارة')} • ${escapeHtml(p.day||'')} • ${total} صوت</small>
           ${(p.options||[]).map((option,i)=>{
             const c=(counts[p.id]||{})[i]||0;
             const percent=total?Math.round(c*100/total):0;
-            return `<div class="poll-option ${myVotes[p.id]===i?'mine':''}"
-              onclick="votePoll('${p.id}',${i})">
+            return `<div class="poll-option ${myVotes[p.id]===i?'mine':''}" data-pid="${escapeAttr(p.id)}" data-opt="${i}"
+              onclick="votePoll(this.dataset.pid,Number(this.dataset.opt))">
               <div class="fill" style="width:${percent}%"></div>
-              <span><b>${option}${myVotes[p.id]===i?' ✓':''}</b><b>${percent}%</b></span></div>`;
+              <span><b>${escapeHtml(option)}${myVotes[p.id]===i?' ✓':''}</b><b>${percent}%</b></span></div>`;
           }).join('')}
         </div>`;
       }).join('')
       :"<div class='box' style='text-align:center'>ما في استفتاءات لسه</div>";
   }catch(e){
-    document.getElementById('pollsList').innerHTML=
-      "<div class='box' style='text-align:center'>ما قدرنا نحمل الاستفتاءات</div>";
+    document.getElementById('pollsList').innerHTML="<div class='box' style='text-align:center'>ما قدرنا نحمل الاستفتاءات</div>";
   }
 }
 async function votePoll(pollId,option){
   const s=me();
   try{
-    await db.collection('pollVotes').doc(pollId+'_'+s.uid).set({
-      pollId,uid:s.uid,name:s.name,option,day:todayKey});
+    await db.collection('pollVotes').doc(pollId+'_'+s.uid).set({pollId,uid:s.uid,name:s.name,option,day:todayKey});
     loadPolls();
   }catch(e){alert('ما اتسجل صوتك، الشبكة ضعيفة');}
 }
@@ -836,17 +839,17 @@ async function loadNotes(){
     notes=snap.docs.map(d=>({id:d.id,...d.data()}))
       .sort((a,b)=>((b.day||'')+(b.time||'')).localeCompare((a.day||'')+(a.time||'')));
     document.getElementById('notesList').innerHTML=notes.length
-      ?notes.map(n=>`<div class="item"><b>📝 ${n.title}</b>
-          <small>${n.day||''} ${n.time||''}</small><p>${n.body}</p>
-          <button class="danger small-btn" onclick="deleteNote('${n.id}')">حذف</button>
+      ?notes.map(n=>`<div class="item"><b>📝 ${escapeHtml(n.title)}</b>
+          <small>${escapeHtml(n.day||'')} ${escapeHtml(n.time||'')}</small><p>${escapeHtml(n.body)}</p>
+          <button class="danger small-btn" data-id="${escapeAttr(n.id)}" onclick="deleteNote(this.dataset.id)">حذف</button>
         </div>`).join('')
       :"<p style='text-align:center'>ما عندك ملاحظات لسه</p>";
   }catch(e){}
 }
 
 function friendAvatar(person){
-  return `<div class="friend-avatar">`+
-    (person.photo?`<img src="${person.photo}" alt="">`:person.name.trim().charAt(0))+`</div>`;
+  const photo=safeUrl(person.photo);
+  return `<div class="friend-avatar">${photo?`<img src="${escapeAttr(photo)}" alt="">`:escapeHtml((person.name||'؟').trim().charAt(0))}</div>`;
 }
 async function scanFriendQr(){
   const btn=document.getElementById('friendScanBtn');
@@ -862,8 +865,7 @@ async function scanFriendQr(){
         if(!match)return alert('الكود ده ما QR طالب من نبض 26');
         document.getElementById('friendUid').value=match[1]||match[0];
         searchFriend();
-        document.getElementById('friendResult')
-          .scrollIntoView({behavior:'smooth'});
+        document.getElementById('friendResult').scrollIntoView({behavior:'smooth'});
       },()=>{});
   }catch(e){
     btn.disabled=false;btn.textContent='📷 مسح QR صاحبك';
@@ -885,23 +887,25 @@ async function searchFriend(){
   const s=me();result.innerHTML='';searchedFriend=null;
   if(!uid){msg.style.color='#ff8fa0';msg.textContent='اكتب رقم صاحبك الجامعي';return;}
   if(uid===s.uid){msg.style.color='#ff8fa0';msg.textContent='ده رقمك إنت 😄';return;}
-  if(blocked.some(b=>b.uid===uid)){msg.style.color='#ff8fa0';
-    msg.textContent='إنت حاظر الزول ده، فك الحظر من تحت أولاً';return;}
+  if(blocked.some(b=>b.uid===uid)){msg.style.color='#ff8fa0';msg.textContent='إنت حاظر الزول ده، فك الحظر من تحت أولاً';return;}
   msg.style.color='#fff';msg.textContent='جاري البحث...';
   try{
     const doc=await db.collection('students').doc(uid).get();
     if(!doc.exists){msg.style.color='#ff8fa0';msg.textContent='ما لقينا طالب بالرقم ده';return;}
     searchedFriend=doc.data();msg.textContent='';
+    const photo=safeUrl(searchedFriend.photo);
+    const cover=safeUrl(searchedFriend.cover);
     result.innerHTML=`
       <div class="profile-card">
-        <div class="profile-cover" style="${searchedFriend.cover?`background-image:url(${searchedFriend.cover})`:''}"></div>
+        <div class="profile-cover" style="${cover?`background-image:url("${escapeAttr(cover)}")`:''}"></div>
         <div class="profile-body">
-          <div class="profile-avatar">${searchedFriend.photo?`<img src="${searchedFriend.photo}" alt="">`:searchedFriend.name.trim().charAt(0)}</div>
-          <b style="font-size:20px">${searchedFriend.name}</b><br>
-          <small style="color:#bcd7f5">${searchedFriend.department||''} • ${searchedFriend.uid}<br>
-          ${searchedFriend.phone?'📞 '+searchedFriend.phone:''}</small>
+          <div class="profile-avatar">${photo?`<img src="${escapeAttr(photo)}" alt="">`:escapeHtml((searchedFriend.name||'؟').trim().charAt(0))}</div>
+          <b style="font-size:20px">${escapeHtml(searchedFriend.name)}</b><br>
+          <small style="color:#bcd7f5">${escapeHtml(searchedFriend.department||'')} • ${escapeHtml(searchedFriend.uid)}<br>
+          ${searchedFriend.phone?'📞 '+escapeHtml(searchedFriend.phone):''}</small>
           <button class="green-btn" onclick="sendFriendRequest()">إضافة صديق</button>
-          <button class="danger" onclick="blockPerson('${searchedFriend.uid}','${searchedFriend.name.replace(/'/g,'')}')">حظر</button>
+          <button class="danger" data-uid="${escapeAttr(searchedFriend.uid)}" data-name="${escapeAttr(searchedFriend.name)}"
+            onclick="blockPerson(this.dataset.uid,this.dataset.name)">حظر</button>
         </div>
       </div>`;
   }catch(e){msg.style.color='#ff8fa0';msg.textContent='البحث ما تم، الشبكة ضعيفة';}
@@ -920,9 +924,9 @@ async function sendFriendRequest(){
       return;
     }
     await db.collection('friendRequests').doc(s.uid+'_'+uid).set({
-      fromUid:s.uid,fromName:s.name,fromPhoto:s.photo||'',fromCover:s.cover||'',
-      toUid:uid,toName:searchedFriend.name,toPhoto:searchedFriend.photo||'',
-      toCover:searchedFriend.cover||'',status:'pending',day:todayKey,
+      fromUid:s.uid,fromName:s.name,fromPhoto:safeUrl(s.photo||''),fromCover:safeUrl(s.cover||''),
+      toUid:uid,toName:searchedFriend.name,toPhoto:safeUrl(searchedFriend.photo||''),
+      toCover:safeUrl(searchedFriend.cover||''),status:'pending',day:todayKey,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     msg.style.color='#69f0ae';
     msg.textContent='اترسل طلب الصداقة لـ '+searchedFriend.name+' ✅';
@@ -960,19 +964,21 @@ async function loadFriends(){
     const outgoing=outgoingSnap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>!blockedIds.includes(r.toUid));
     const pending=incoming.filter(r=>r.status==='pending');
     document.getElementById('incomingRequests').innerHTML=pending.length
-      ?pending.map(r=>`
-        <div class="profile-card">
-          <div class="profile-cover" style="${r.fromCover?`background-image:url(${r.fromCover})`:''}"></div>
+      ?pending.map(r=>{
+        const photo=safeUrl(r.fromPhoto);const cover=safeUrl(r.fromCover);
+        return `<div class="profile-card">
+          <div class="profile-cover" style="${cover?`background-image:url("${escapeAttr(cover)}")`:''}"></div>
           <div class="profile-body">
-            <div class="profile-avatar">${r.fromPhoto?`<img src="${r.fromPhoto}" alt="">`:r.fromName.trim().charAt(0)}</div>
-            <b style="font-size:19px">${r.fromName}</b><br>
-            <small style="color:#bcd7f5">${r.fromUid}</small>
+            <div class="profile-avatar">${photo?`<img src="${escapeAttr(photo)}" alt="">`:escapeHtml((r.fromName||'؟').trim().charAt(0))}</div>
+            <b style="font-size:19px">${escapeHtml(r.fromName)}</b><br>
+            <small style="color:#bcd7f5">${escapeHtml(r.fromUid)}</small>
             <div class="actions">
-              <button class="green-btn" onclick="answerRequest('${r.id}','accepted')">قبول</button>
-              <button class="danger" onclick="answerRequest('${r.id}','rejected')">رفض</button>
+              <button class="green-btn" data-id="${escapeAttr(r.id)}" onclick="answerRequest(this.dataset.id,'accepted')">قبول</button>
+              <button class="danger" data-id="${escapeAttr(r.id)}" onclick="answerRequest(this.dataset.id,'rejected')">رفض</button>
             </div>
           </div>
-        </div>`).join('')
+        </div>`;
+      }).join('')
       :"<p style='text-align:center'>ما في طلبات جديدة</p>";
     const friends=[];
     incoming.filter(r=>r.status==='accepted').forEach(r=>friends.push({uid:r.fromUid,name:r.fromName,photo:r.fromPhoto}));
@@ -980,16 +986,19 @@ async function loadFriends(){
     document.getElementById('friendsList').innerHTML=friends.length
       ?friends.map(f=>`<div class="item"><div class="friend-row">
           ${friendAvatar(f)}
-          <div class="friend-info"><b>${f.name}</b><br><small>${f.uid}</small></div>
-          <button class="small-btn" onclick="openChat('${f.uid}','${f.name.replace(/'/g,'')}','${f.photo||''}')">مراسلة</button>
-          <button class="danger small-btn" onclick="blockPerson('${f.uid}','${f.name.replace(/'/g,'')}')">حظر</button>
+          <div class="friend-info"><b>${escapeHtml(f.name)}</b><br><small>${escapeHtml(f.uid)}</small></div>
+          <button class="small-btn" data-uid="${escapeAttr(f.uid)}" data-name="${escapeAttr(f.name)}" data-photo="${escapeAttr(safeUrl(f.photo||''))}"
+            onclick="openChat(this.dataset.uid,this.dataset.name,this.dataset.photo)">مراسلة</button>
+          <button class="danger small-btn" data-uid="${escapeAttr(f.uid)}" data-name="${escapeAttr(f.name)}"
+            onclick="blockPerson(this.dataset.uid,this.dataset.name)">حظر</button>
         </div></div>`).join('')
       :"<p style='text-align:center'>ما عندك أصدقاء لسه</p>";
     document.getElementById('blockedList').innerHTML=blocked.length
       ?blocked.map(b=>`<div class="item"><div class="friend-row">
           <div class="friend-avatar">🚫</div>
-          <div class="friend-info"><b>${b.name}</b><br><small>${b.uid}</small></div>
-          <button class="small-btn" onclick="unblockPerson('${b.uid}','${b.name.replace(/'/g,'')}')">فك الحظر</button>
+          <div class="friend-info"><b>${escapeHtml(b.name)}</b><br><small>${escapeHtml(b.uid)}</small></div>
+          <button class="small-btn" data-uid="${escapeAttr(b.uid)}" data-name="${escapeAttr(b.name)}"
+            onclick="unblockPerson(this.dataset.uid,this.dataset.name)">فك الحظر</button>
         </div></div>`).join('')
       :"<p style='text-align:center'>ما حاظر أي زول</p>";
   }catch(e){
@@ -998,17 +1007,16 @@ async function loadFriends(){
 }
 function chatIdWith(uid){return [me().uid,uid].sort().join('_');}
 async function openChat(uid,name,photo){
-  chatFriend={uid,name,photo};
+  chatFriend={uid,name,photo:safeUrl(photo)};
   document.getElementById('chatScreen').classList.add('open');
   document.body.style.overflow='hidden';
   document.getElementById('chatTitle').textContent=name;
-  document.getElementById('chatAvatar').innerHTML=photo?`<img src="${photo}" alt="">`:name.trim().charAt(0);
+  document.getElementById('chatAvatar').innerHTML=chatFriend.photo?`<img src="${escapeAttr(chatFriend.photo)}" alt="">`:escapeHtml((name||'؟').trim().charAt(0));
   document.getElementById('chatStatus').textContent='جاري التحقق...';
   try{
     const doc=await db.collection('presence').doc(uid).get();
     const lastSeen=doc.exists?(doc.data().lastSeen||0):0;
-    document.getElementById('chatStatus').textContent=
-      Date.now()-lastSeen<120000?'متصل الآن 🟢':'غير متصل حالياً';
+    document.getElementById('chatStatus').textContent=Date.now()-lastSeen<120000?'متصل الآن 🟢':'غير متصل حالياً';
   }catch(e){document.getElementById('chatStatus').textContent='';}
   loadMessages(true);
   clearInterval(chatTimer);chatTimer=setInterval(()=>loadMessages(false),4000);
@@ -1031,12 +1039,13 @@ async function loadMessages(scroll){
     const box=document.getElementById('chatMessages');
     const wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<140;
     box.innerHTML=docs.length
-      ?docs.map(m=>`<div class="msg ${m.fromUid===me().uid?'me':'him'}">
-          ${m.type==='audio'&&m.audioUrl
-            ?`<audio controls preload="none" src="${m.audioUrl}"></audio>`
-            :m.text}
-          <small>${m.time||''}${m.fromUid===me().uid?' <span class="ticks">'+(m.read?'✓✓':'✓')+'</span>':''}</small>
-        </div>`).join('')
+      ?docs.map(m=>{
+        const audioUrl=safeUrl(m.audioUrl);
+        return `<div class="msg ${m.fromUid===me().uid?'me':'him'}">
+          ${m.type==='audio'&&audioUrl?`<audio controls preload="none" src="${escapeAttr(audioUrl)}"></audio>`:escapeHtml(m.text)}
+          <small>${escapeHtml(m.time||'')}${m.fromUid===me().uid?' <span class="ticks">'+(m.read?'✓✓':'✓')+'</span>':''}</small>
+        </div>`;
+      }).join('')
       :"<p style='text-align:center;color:#8696a0'>ابدأ المحادثة بأول رسالة 👋</p>";
     if(scroll||wasNearBottom)box.scrollTop=box.scrollHeight;
   }catch(e){}
@@ -1059,9 +1068,7 @@ async function sendMessage(){
 async function toggleVoice(){
   const btn=document.getElementById('voiceBtn');
   if(!chatFriend)return;
-  if(recording){
-    mediaRecorder.stop();return;
-  }
+  if(recording){mediaRecorder.stop();return;}
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     voiceChunks=[];
@@ -1077,7 +1084,7 @@ async function toggleVoice(){
         const file=new File([blob],'voice-'+Date.now()+'.webm',{type:blob.type});
         const uploaded=await appwriteStorage.createFile(BUCKET_ID,Appwrite.ID.unique(),file);
         const audioUrl='https://fra.cloud.appwrite.io/v1/storage/buckets/'+BUCKET_ID+
-          '/files/'+uploaded.$id+'/view?project=6b33bf7000052ac7f45c';
+          '/files/'+encodeURIComponent(uploaded.$id)+'/view?project=6b33bf7000052ac7f45c';
         const s=me();
         await db.collection('messages').add({
           chatId:chatIdWith(chatFriend.uid),fromUid:s.uid,fromName:s.name,
@@ -1089,8 +1096,7 @@ async function toggleVoice(){
       }catch(e){alert('ما اترسلت الرسالة الصوتية، الشبكة ضعيفة');}
       btn.textContent='🎤';btn.disabled=false;
     };
-    mediaRecorder.start();recording=true;
-    btn.classList.add('recording');btn.textContent='⏹';
+    mediaRecorder.start();recording=true;btn.classList.add('recording');btn.textContent='⏹';
   }catch(e){alert('اسمح للمايكروفون من المتصفح عشان تسجل');}
 }
 
@@ -1101,8 +1107,7 @@ function sendComplaint(){
   const s=me();
   const queue=getQueue('pendingComplaints');
   queue.push({name:s.name,uid:s.uid,phone:s.phone,department:s.department,
-    message:text,status:'جديدة',day:todayKey,
-    time:new Date().toLocaleTimeString('ar-EG')});
+    message:text,status:'جديدة',day:todayKey,time:new Date().toLocaleTimeString('ar-EG')});
   setQueue('pendingComplaints',queue);
   document.getElementById('complaint').value='';
   msg.textContent=navigator.onLine?'اتحفظت رسالتك وبتترفع للإدارة ✅':'اتحفظت رسالتك، وحتترفع أول ما الشبكة ترجع ✅';
@@ -1143,11 +1148,11 @@ async function drawOffline(){
   const box=document.getElementById('offlineList');if(!box)return;
   box.innerHTML=files.length
     ?files.sort((a,b)=>b.savedAt-a.savedAt).map(f=>`<div class="item">
-        <b>📥 ${f.title}</b>
-        <small>${f.subject} • ${f.type} • ${(f.blob.size/1024/1024).toFixed(1)} ميجا</small>
+        <b>📥 ${escapeHtml(f.title)}</b>
+        <small>${escapeHtml(f.subject)} • ${escapeHtml(f.type)} • ${(f.blob.size/1024/1024).toFixed(1)} ميجا</small>
         <div class="actions">
-          <button onclick="openOfflineFile('${f.id}')">فتح أوفلاين</button>
-          <button class="danger" onclick="deleteOfflineFile('${f.id}')">حذف من الجهاز</button>
+          <button data-id="${escapeAttr(f.id)}" onclick="openOfflineFile(this.dataset.id)">فتح أوفلاين</button>
+          <button class="danger" data-id="${escapeAttr(f.id)}" onclick="deleteOfflineFile(this.dataset.id)">حذف من الجهاز</button>
         </div></div>`).join('')
     :"<p style='text-align:center'>أي كتاب تنزلو بيتحفظ هنا ويفتح بدون نت</p>";
 }
@@ -1155,11 +1160,11 @@ async function openOfflineFile(id){
   const files=await listOfflineFiles();
   const file=files.find(f=>f.id===id);
   if(!file)return alert('الملف ما لقيناهو في الجهاز');
-  currentMaterial={title:file.title,subject:file.subject,
-    url:URL.createObjectURL(file.blob),downloadUrl:URL.createObjectURL(file.blob),
-    fileName:file.fileName};
+  if(activeBlobUrl)URL.revokeObjectURL(activeBlobUrl);
+  activeBlobUrl=URL.createObjectURL(file.blob);
+  currentMaterial={title:file.title,subject:file.subject,url:activeBlobUrl,downloadUrl:activeBlobUrl,fileName:file.fileName};
   document.getElementById('viewerTitle').textContent=(file.subject?file.subject+' - ':'')+file.title;
-  document.getElementById('viewerFrame').src=currentMaterial.url;
+  document.getElementById('viewerFrame').src=activeBlobUrl;
   document.getElementById('viewer').classList.add('open');
   document.body.style.overflow='hidden';
 }
@@ -1191,16 +1196,16 @@ async function loadMaterials(){
 }
 function drawAssignmentAlert(){
   const box=document.getElementById('assignmentAlert');
-  const latest=homeworks[0]||materials.filter(m=>m.type==='واجبات وتمارين')
-    .sort((a,b)=>(b.day||'').localeCompare(a.day||''))[0];
+  const latest=homeworks[0]||materials.filter(m=>m.type==='واجبات وتمارين').sort((a,b)=>(b.day||'').localeCompare(a.day||''))[0];
   if(!latest){box.style.display='none';return;}
   box.style.display='block';
   box.textContent='✏️ في واجب جديد: '+(latest.subject?latest.subject+' - ':'')+latest.title+'، اضغط هنا عشان تشوفو في المكتبة';
 }
 function homeworkHtml(h,index){
-  return `<div class="item"><b>✏️ ${h.title}</b>
-    <small>${h.subject||'بدون مادة محددة'} • ${h.day||''}${h.description?'<br>'+h.description:''}</small>
-    ${h.url?`<div class="actions">
+  const u=safeUrl(h.url);
+  return `<div class="item"><b>✏️ ${escapeHtml(h.title)}</b>
+    <small>${escapeHtml(h.subject||'بدون مادة محددة')} • ${escapeHtml(h.day||'')}${h.description?'<br>'+escapeHtml(h.description):''}</small>
+    ${u?`<div class="actions">
       <button onclick="openHomework(${index})">فتح الواجب</button>
       <button class="green-btn" onclick="downloadHomework(${index})">تنزيل وحفظ</button>
     </div>`:''}</div>`;
@@ -1212,8 +1217,8 @@ function drawHomeworks(){
 }
 function materialFileHtml(m){
   const index=materials.indexOf(m);
-  return `<div class="item"><b>${TYPE_ICONS[m.type]||'📄'} ${m.title}</b>
-    <small>${m.subject} • ${m.type}${m.description?'<br>'+m.description:''}</small>
+  return `<div class="item"><b>${escapeHtml(TYPE_ICONS[m.type]||'📄')} ${escapeHtml(m.title)}</b>
+    <small>${escapeHtml(m.subject)} • ${escapeHtml(m.type)}${m.description?'<br>'+escapeHtml(m.description):''}</small>
     <div class="actions">
       <button onclick="openMaterial(${index})">قراءة داخل التطبيق</button>
       <button class="green-btn" onclick="downloadMaterial(${index})">تنزيل وحفظ أوفلاين</button>
@@ -1221,14 +1226,13 @@ function materialFileHtml(m){
 }
 function drawMaterials(){
   const q=document.getElementById('materialSearch').value.trim();
-  const results=q?materials.filter(m=>m.subject.includes(q)||(m.title||'').includes(q)||(m.type||'').includes(q)):[];
+  const results=q?materials.filter(m=>(m.subject||'').includes(q)||(m.title||'').includes(q)||(m.type||'').includes(q)):[];
   document.getElementById('searchResults').innerHTML=q
-    ?(results.length?results.map(materialFileHtml).join('')
-      :"<p style='text-align:center'>ما لقينا ملفات بالبحث ده</p>"):'';
+    ?(results.length?results.map(materialFileHtml).join(''):"<p style='text-align:center'>ما لقينا ملفات بالبحث ده</p>"):'';
   document.getElementById('subjectsGrid').innerHTML=SUBJECTS.map((subject,i)=>{
     const count=materials.filter(m=>m.subject===subject).length;
     return `<div class="subject-card" onclick="openSubject(${i})">
-      <span class="icon">${SUBJECT_ICONS[i]}</span><b>${subject}</b><small>${count} ملف</small></div>`;
+      <span class="icon">${SUBJECT_ICONS[i]}</span><b>${escapeHtml(subject)}</b><small>${count} ملف</small></div>`;
   }).join('');
 }
 function openSubject(index){
@@ -1239,15 +1243,15 @@ function openSubject(index){
   document.getElementById('librarySubjectTitle').textContent=SUBJECT_ICONS[index]+' '+librarySubject;
   document.getElementById('typesGrid').innerHTML=MATERIAL_TYPES.map(type=>{
     const count=materials.filter(m=>m.subject===librarySubject&&m.type===type).length;
-    return `<div class="type-card" onclick="openType('${type}')">
-      <span class="icon">${TYPE_ICONS[type]}</span><b>${type}</b><small>${count} ملف</small></div>`;
+    return `<div class="type-card" data-type="${escapeAttr(type)}" onclick="openType(this.dataset.type)">
+      <span class="icon">${TYPE_ICONS[type]}</span><b>${escapeHtml(type)}</b><small>${count} ملف</small></div>`;
   }).join('');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function openType(type){
   document.getElementById('librarySubject').style.display='none';
   document.getElementById('libraryFiles').style.display='block';
-  document.getElementById('libraryFilesTitle').textContent=TYPE_ICONS[type]+' '+type+' - '+librarySubject;
+  document.getElementById('libraryFilesTitle').textContent=(TYPE_ICONS[type]||'📄')+' '+type+' - '+librarySubject;
   const files=materials.filter(m=>m.subject===librarySubject&&m.type===type);
   document.getElementById('filesList').innerHTML=files.length
     ?files.map(materialFileHtml).join('')
@@ -1268,21 +1272,25 @@ function driveFileId(url){
   return match?match[1]:null;
 }
 function previewUrl(url){
-  const id=driveFileId(url);
-  if(id&&url.includes('drive.google.com'))return 'https://drive.google.com/file/d/'+id+'/preview';
-  return url;
+  const u=safeUrl(url,true);
+  const id=driveFileId(u);
+  if(id&&u.includes('drive.google.com'))return 'https://drive.google.com/file/d/'+id+'/preview';
+  return u;
 }
 function downloadUrl(material){
-  if(material.downloadUrl)return material.downloadUrl;
-  const id=driveFileId(material.url);
-  if(id&&material.url.includes('drive.google.com'))
-    return 'https://drive.google.com/uc?export=download&id='+id;
-  return material.url;
+  const candidate=material.downloadUrl||material.url||'';
+  const u=safeUrl(candidate,true);
+  const id=driveFileId(u);
+  if(id&&u.includes('drive.google.com'))return 'https://drive.google.com/uc?export=download&id='+id;
+  return u;
 }
 function openViewer(material){
+  if(!material)return;
+  const u=previewUrl(material.url);
+  if(!u)return alert('الرابط غير صالح');
   currentMaterial=material;
   document.getElementById('viewerTitle').textContent=(material.subject?material.subject+' - ':'')+material.title;
-  document.getElementById('viewerFrame').src=previewUrl(material.url);
+  document.getElementById('viewerFrame').src=u;
   document.getElementById('viewer').classList.add('open');
   document.body.style.overflow='hidden';
 }
@@ -1292,22 +1300,23 @@ function closeViewer(){
   document.getElementById('viewer').classList.remove('open');
   document.getElementById('viewerFrame').src='';
   document.body.style.overflow='';currentMaterial=null;
+  if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}
 }
 async function downloadFile(material){
   const url=downloadUrl(material);
-  const filename=material.fileName||
-    ((material.subject?material.subject+'-':'')+material.title).replace(/[\\/:*?"<>|]/g,'')+'.pdf';
+  if(!url)return alert('الرابط غير صالح');
+  const filename=(material.fileName||((material.subject?material.subject+'-':'')+material.title)).replace(/[\\/:*?"<>|]/g,'')+'.pdf';
   try{
     const response=await fetch(url);
     if(!response.ok)throw new Error('download failed');
     const blob=await response.blob();
     try{await saveOfflineFile(material,blob);drawOffline();}catch(e){}
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=filename;a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    const objUrl=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=objUrl;a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(objUrl),4000);
     alert('اتنزل واتحفظ جوة التطبيق، حيفتح أوفلاين ✅');
   }catch(e){
-    const a=document.createElement('a');a.href=url;a.download=filename;a.click();
+    const a=document.createElement('a');a.href=url;a.download=filename;a.rel='noopener';a.click();
   }
 }
 function downloadMaterial(index){downloadFile(materials[index]);}
@@ -1337,15 +1346,15 @@ function askAssistant(){
     answer+=matched.length?matched.join('. ')+'.':best.content.slice(0,400);
   }else if(best.description)answer+=best.description;
   else answer+='افتح الملف وحتلقى الشرح فيهو.';
-  box.innerHTML=answer.replace(/\n/g,'<br>')+
+  box.innerHTML=escapeHtml(answer).replace(/\n/g,'<br>')+
     `<button onclick="openMaterial(${materials.indexOf(best)})">قراءة الملف داخل التطبيق</button>`;
 }
 
 function lectureRowHtml(x){
   return `<div class="lecture-row">
-    <div class="lecture-time">${x.from}<br>${x.to}</div>
-    <div class="lecture-info"><b>${x.subject||'محاضرة'}</b>
-    <small>${x.hall?'📍 '+x.hall:''}</small></div></div>`;
+    <div class="lecture-time">${escapeHtml(x.from)}<br>${escapeHtml(x.to)}</div>
+    <div class="lecture-info"><b>${escapeHtml(x.subject||'محاضرة')}</b>
+    <small>${x.hall?'📍 '+escapeHtml(x.hall):''}</small></div></div>`;
 }
 function drawNextLecture(lectures){
   const box=document.getElementById('nextLecture');
@@ -1353,7 +1362,7 @@ function drawNextLecture(lectures){
   for(let add=0;add<8;add++){
     const day=(now.getDay()+add)%7;
     lectures.filter(x=>x.day===day).forEach(x=>{
-      const [h,m]=x.from.split(':').map(Number);
+      const [h,m]=(x.from||'00:00').split(':').map(Number);
       const when=new Date(now);when.setDate(now.getDate()+add);when.setHours(h,m,0,0);
       if(when>now&&(!best||when<best.when))best={...x,when};
     });
@@ -1363,12 +1372,11 @@ function drawNextLecture(lectures){
   const days=Math.floor(diff/86400000);
   const hours=Math.floor(diff%86400000/3600000);
   const mins=Math.floor(diff%3600000/60000);
-  const remain=days?'بعد '+days+' يوم و '+hours+' ساعة'
-    :hours?'بعد '+hours+' ساعة و '+mins+' دقيقة':'بعد '+mins+' دقيقة';
+  const remain=days?'بعد '+days+' يوم و '+hours+' ساعة':hours?'بعد '+hours+' ساعة و '+mins+' دقيقة':'بعد '+mins+' دقيقة';
   box.style.display='block';
-  box.innerHTML='⏰ المحاضرة الجاية<br><span class="big">'+best.subject+'</span><br>'+
-    DAY_NAMES[best.when.getDay()]+' الساعة '+best.from+
-    (best.hall?' • '+best.hall:'')+'<br><b>'+remain+'</b>';
+  box.innerHTML='⏰ المحاضرة الجاية<br><span class="big">'+escapeHtml(best.subject)+'</span><br>'+
+    escapeHtml(DAY_NAMES[best.when.getDay()])+' الساعة '+escapeHtml(best.from)+
+    (best.hall?' • '+escapeHtml(best.hall):'')+'<br><b>'+escapeHtml(remain)+'</b>';
 }
 function drawExamCount(exam){
   const box=document.getElementById('examCount');
@@ -1378,9 +1386,9 @@ function drawExamCount(exam){
   const days=Math.round((target-today)/86400000);
   box.style.display='block';
   box.innerHTML=days>0
-    ?'📝 '+(exam.name||'الامتحانات')+'<br><span class="big">'+days+'</span> يوم باقي<br>يوم '+exam.date
-    :days===0?'📝 '+(exam.name||'الامتحانات')+' الليلة، بالتوفيق 💪'
-    :'📝 '+(exam.name||'الامتحانات')+' بدت، بالتوفيق 💪';
+    ?'📝 '+escapeHtml(exam.name||'الامتحانات')+'<br><span class="big">'+days+'</span> يوم باقي<br>يوم '+escapeHtml(exam.date)
+    :days===0?'📝 '+escapeHtml(exam.name||'الامتحانات')+' الليلة، بالتوفيق 💪'
+    :'📝 '+escapeHtml(exam.name||'الامتحانات')+' بدت، بالتوفيق 💪';
 }
 
 async function loadStats(){
@@ -1398,21 +1406,17 @@ async function loadStats(){
       ]);
     drawExamCount(examDoc.exists?examDoc.data():null);
     const data=settings.exists?settings.data():{};
-    const lectures=(data.lectures||[]).slice()
-      .sort((a,b)=>a.day-b.day||(a.from||'').localeCompare(b.from||''));
+    const lectures=(data.lectures||[]).slice().sort((a,b)=>a.day-b.day||(a.from||'').localeCompare(b.from||''));
     drawNextLecture(lectures);
     const cancelled=cancelledSnap.docs.map(d=>d.id);
     const sessionMap={};
     sessionsSnap.docs.forEach(d=>sessionMap[d.id]=d.data());
-    const sessionDays=Object.keys(sessionMap)
-      .filter(day=>day<=todayKey&&!cancelled.includes(day)).sort();
-    const surprises=surpriseSnap.docs.map(d=>d.data())
-      .filter(x=>x.day>=todayKey).sort((a,b)=>a.day.localeCompare(b.day));
-    const news=newsSnap.docs.map(d=>d.data())
-      .sort((a,b)=>(b.day||'').localeCompare(a.day||'')).slice(0,3);
+    const sessionDays=Object.keys(sessionMap).filter(day=>day<=todayKey&&!cancelled.includes(day)).sort();
+    const surprises=surpriseSnap.docs.map(d=>d.data()).filter(x=>x.day>=todayKey).sort((a,b)=>a.day.localeCompare(b.day));
+    const news=newsSnap.docs.map(d=>d.data()).sort((a,b)=>(b.day||'').localeCompare(a.day||'')).slice(0,3);
     document.getElementById('newsBox').innerHTML=news.map(n=>
-      `<div class="news-item"><b>📰 ${n.title}</b>
-       <small>${n.author||'الإدارة'} • ${n.day||''}</small>${n.body}</div>`).join('');
+      `<div class="news-item"><b>📰 ${escapeHtml(n.title)}</b>
+       <small>${escapeHtml(n.author||'الإدارة')} • ${escapeHtml(n.day||'')}</small>${escapeHtml(n.body)}</div>`).join('');
     const alertBox=document.getElementById('surpriseAlert');
     if(surprises.length){
       const x=surprises[0];alertBox.style.display='block';
@@ -1432,9 +1436,8 @@ async function loadStats(){
       if(attendance[key]||pendingDays.includes(key)){
         status=attendance[key]?'حاضر':'حاضر، بيترفع';cls='present';
         attended++;bySubject[subject].attended++;
-      }else if(key<todayKey){
-        status='غائب';cls='absent';absent++;bySubject[subject].absent++;
-      }else{status='اليوم';cls='cancelled';}
+      }else if(key<todayKey){status='غائب';cls='absent';absent++;bySubject[subject].absent++;}
+      else{status='اليوم';cls='cancelled';}
       return {day:DAY_NAMES[d.getDay()],key,subject,status,cls};
     });
     const total=attended+absent;
@@ -1452,13 +1455,10 @@ async function loadStats(){
     const subjectNames=Object.keys(bySubject);
     document.getElementById('subjectAttendance').innerHTML=subjectNames.length
       ?subjectNames.map(subject=>{
-        const x=bySubject[subject];
-        const t=x.attended+x.absent;
-        const p=t?Math.round(x.attended*100/t):0;
-        return `<div class="item"><b>${subject}</b>
+        const x=bySubject[subject];const t=x.attended+x.absent;const p=t?Math.round(x.attended*100/t):0;
+        return `<div class="item"><b>${escapeHtml(subject)}</b>
           <small>✅ حضر: ${x.attended} | ❌ غاب: ${x.absent} | النسبة: ${p}%</small>
-          <div class="progress-line"><div style="width:${p}%;
-            ${p<75?'background:linear-gradient(90deg,#e53935,#ff7b8a)':''}"></div></div>
+          <div class="progress-line"><div style="width:${p}%;${p<75?'background:linear-gradient(90deg,#e53935,#ff7b8a)':''}"></div></div>
         </div>`;
       }).join('')
       :"<p style='text-align:center'>لسه ما في حضور مفعّل بمادة محددة</p>";
@@ -1481,21 +1481,15 @@ async function loadStats(){
       :`<div class="box" style="text-align:center">لسه ما اتحدد الجدول من الإدارة</div>`;
 
     const statusBox=document.getElementById('todayStatus');
-    if(cancelled.includes(todayKey))
-      statusBox.textContent='حالة حضور اليوم: محاضرة الليلة ملغية ⛔';
-    else if(attendance[todayKey])
-      statusBox.textContent='حالة حضور اليوم: تم تسجيل حضورك اليوم • الساعة '+(attendance[todayKey].time||'');
-    else if(pendingDays.includes(todayKey))
-      statusBox.textContent='حالة حضور اليوم: حضورك محفوظ وبيترفع في الخلفية ⏳';
-    else if(sessionDays.includes(todayKey))
-      statusBox.textContent='حالة حضور اليوم: الحضور مفعل'+
-        (sessionMap[todayKey].subject?' لمادة '+sessionMap[todayKey].subject:'')+
-        '، لسه ما سجلت حضورك';
+    if(cancelled.includes(todayKey))statusBox.textContent='حالة حضور اليوم: محاضرة الليلة ملغية ⛔';
+    else if(attendance[todayKey])statusBox.textContent='حالة حضور اليوم: تم تسجيل حضورك اليوم • الساعة '+(attendance[todayKey].time||'');
+    else if(pendingDays.includes(todayKey))statusBox.textContent='حالة حضور اليوم: حضورك محفوظ وبيترفع في الخلفية ⏳';
+    else if(sessionDays.includes(todayKey))statusBox.textContent='حالة حضور اليوم: الحضور مفعل'+(sessionMap[todayKey].subject?' لمادة '+sessionMap[todayKey].subject:'')+'، لسه ما سجلت حضورك';
     else statusBox.textContent='حالة حضور اليوم: الإدارة لسه ما فعلت حضور الليلة';
 
     document.getElementById('history').innerHTML=history.length
-      ?history.map(h=>`<tr><td>${h.day}</td><td>${h.key}</td><td>${h.subject}</td>
-          <td><span class="badge ${h.cls}">${h.status}</span></td></tr>`).join('')
+      ?history.map(h=>`<tr><td>${escapeHtml(h.day)}</td><td>${escapeHtml(h.key)}</td><td>${escapeHtml(h.subject)}</td>
+          <td><span class="badge ${h.cls}">${escapeHtml(h.status)}</span></td></tr>`).join('')
       :'<tr><td colspan="4">ما في أيام حضور مفعلة لسه</td></tr>';
   }catch(e){
     document.getElementById('todayStatus').textContent='الشبكة ضعيفة، بياناتك المحفوظة حتترفع براها';
@@ -1516,8 +1510,7 @@ function record(code){
   queue.push({name:s.name,uid:s.uid,phone:s.phone,department:s.department,
     day:todayKey,time:new Date().toLocaleTimeString('ar-EG')});
   setQueue('pendingAttendance',queue);
-  showResult(navigator.onLine?'تم حفظ حضورك، بيترفع هسي في الخلفية ✓'
-    :'تم حفظ حضورك في تلفونك، حيترفع أول ما الشبكة ترجع ✓',true);
+  showResult(navigator.onLine?'تم حفظ حضورك، بيترفع هسي في الخلفية ✓':'تم حفظ حضورك في تلفونك، حيترفع أول ما الشبكة ترجع ✓',true);
   syncPending();
 }
 async function startScan(){
