@@ -63,11 +63,11 @@
     color:#04240f}
   .bottom-nav{position:fixed;bottom:0;right:0;left:0;z-index:20;
     background:rgba(7,20,38,.97);border-top:1px solid rgba(100,181,246,.3);
-    display:grid;grid-template-columns:repeat(5,1fr);
-    padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
-  .bottom-nav button{background:none;margin:0;padding:7px 2px;
-    font-size:13px;color:#9db8d6;border-radius:13px}
-  .bottom-nav button span{display:block;font-size:21px;margin-bottom:2px}
+    display:grid;grid-template-columns:repeat(6,1fr);
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+  .bottom-nav button{background:none;margin:0;padding:7px 1px;
+    font-size:12px;color:#9db8d6;border-radius:13px}
+  .bottom-nav button span{display:block;font-size:20px;margin-bottom:2px}
   .bottom-nav button.active{background:rgba(33,150,243,.2);color:#fff}
   #status,#sessionStatus,#loginMsg{font-weight:bold;text-align:center}
   .badge{display:inline-block;padding:3px 12px;border-radius:999px;
@@ -179,6 +179,8 @@
         <p>امسح QR الفي بطاقة الطالب الجامعية عشان تسجل حضورو طوالي</p>
         <div id="cardReader"></div>
         <button id="cardBtn" onclick="scanCard()">فتح كاميرا مسح البطاقة</button>
+        <button class="red" id="stopCardBtn" style="display:none"
+          onclick="stopCardScan()">إقفال الكاميرا</button>
         <p id="cardMsg" style="font-weight:bold"></p>
       </div>
     </div>
@@ -213,6 +215,38 @@
         <button class="green" onclick="downloadReport()">تنزيل Excel</button>
         <p class="count" id="count"></p>
         <div id="list"></div>
+      </div>
+    </div>
+
+    <div class="page" id="page-library">
+      <div class="section-title">إضافة ملف للمكتبة</div>
+      <div class="box">
+        <label>المادة</label>
+        <select id="materialSubject"></select>
+        <label>القسم</label>
+        <select id="materialType">
+          <option>شيتات</option>
+          <option>كتب</option>
+          <option>امتحانات</option>
+        </select>
+        <input id="materialTitle"
+          placeholder="عنوان الملف، مثال: الشيت الأول">
+        <input id="materialUrl"
+          placeholder="رابط الملف من Google Drive">
+        <input id="materialDescription"
+          placeholder="وصف بسيط، اختياري">
+        <textarea id="materialContent" rows="4"
+          placeholder="نص أو ملخص من الملف للمساعد الذكي، اختياري"></textarea>
+        <button class="green" onclick="addMaterial()">إضافة للمكتبة</button>
+        <p class="center">
+          رابط Drive لازم يكون مشارك بـ: أي شخص لديه الرابط
+        </p>
+      </div>
+
+      <div class="section-title">ملفات المكتبة</div>
+      <div class="box">
+        <button onclick="loadMaterials()">تحديث المكتبة</button>
+        <div id="materialsList"></div>
       </div>
     </div>
 
@@ -265,6 +299,8 @@
     <span>▦</span>QR</button>
   <button id="tab-students" onclick="openPage('students')">
     <span>👥</span>الطلاب</button>
+  <button id="tab-library" onclick="openPage('library')">
+    <span>📖</span>المكتبة</button>
   <button id="tab-news" onclick="openPage('news')">
     <span>📰</span>الأخبار</button>
   <button id="tab-more" onclick="openPage('more')">
@@ -289,6 +325,17 @@ const SUPER_ADMIN = {
   role: "super"
 };
 
+const SUBJECTS = [
+  "مهارات اللغة الإنجليزية 1",
+  "مهارات الدراسة الجامعية",
+  "مهارات اللغة الإنجليزية 2",
+  "حساب التفاضل والتكامل 1",
+  "مقدمة إلى علوم الحاسوب",
+  "الرياضيات الأساسية",
+  "مقدمة الإحصاء"
+];
+const MATERIAL_TYPES = ["شيتات","كتب","امتحانات"];
+
 const DAY_NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 const MONTH_NAMES = ["يناير","فبراير","مارس","أبريل","مايو","يونيو",
   "يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
@@ -297,7 +344,7 @@ const todayKey = new Date().toLocaleDateString('en-CA');
 let currentAdmin = null;
 let lectures = [], startDate = '';
 let cancelledDays = [], surpriseDays = [], sessionDays = [];
-let report = [], admins = [], period = 'week';
+let report = [], admins = [], materials = [], period = 'week';
 let todaySession = false, cardScanner = null;
 
 async function logAction(action, details){
@@ -364,6 +411,7 @@ function enterApp(){
   loadAdmins();
   loadNews();
   loadLogs();
+  loadMaterials();
   checkTodaySession();
 }
 
@@ -395,6 +443,7 @@ function openPage(name){
   window.scrollTo(0,0);
   if(name === 'qr') checkTodaySession();
   if(name === 'students') loadReport();
+  if(name === 'library') loadMaterials();
   if(name === 'news') loadNews();
   if(name === 'more'){ loadComplaints(); loadAdmins(); loadLogs(); }
 }
@@ -430,6 +479,8 @@ document.getElementById('lecDay').innerHTML =
   DAY_NAMES.map((name,i) =>
     `<option value="${i}">${name}</option>`).join('');
 document.getElementById('lecDay').value = new Date().getDay();
+document.getElementById('materialSubject').innerHTML =
+  SUBJECTS.map(s => `<option>${s}</option>`).join('');
 
 async function loadSchedule(){
   try{
@@ -445,7 +496,6 @@ async function loadSchedule(){
       'الشبكة ضعيفة، الجدول ما اتحمل';
   }
 }
-
 function drawLectures(){
   const sorted = lectures.slice()
     .sort((a,b) => a.day - b.day || a.from.localeCompare(b.from));
@@ -462,7 +512,6 @@ function drawLectures(){
       }).join('')
     : "<p class='center'>ما في محاضرات في الجدول لسه</p>";
 }
-
 async function saveLectures(action, details){
   await db.collection('settings').doc('schedule').set({
     days:[...new Set(lectures.map(x => x.day))],
@@ -473,7 +522,6 @@ async function saveLectures(action, details){
   drawLectures();
   updateStatus();
 }
-
 async function addLecture(){
   const lecture = {
     day:Number(document.getElementById('lecDay').value),
@@ -497,7 +545,6 @@ async function addLecture(){
     alert('ما اتحفظت، الشبكة ضعيفة');
   }
 }
-
 async function deleteLecture(index){
   const lecture = lectures[index];
   if(!confirm('تحذف محاضرة ' + lecture.subject + '؟')) return;
@@ -505,13 +552,11 @@ async function deleteLecture(index){
   await saveLectures('حذف محاضرة',
     DAY_NAMES[lecture.day] + ': ' + lecture.subject);
 }
-
 async function saveStartDate(){
   startDate = readDateSelects('start');
   await saveLectures('تغيير بداية السمستر', startDate);
   alert('اتحفظ تاريخ بداية السمستر ✅');
 }
-
 function updateStatus(){
   const todays = lectures.filter(x => x.day === new Date().getDay());
   document.getElementById('status').textContent = todays.length
@@ -656,6 +701,7 @@ function downloadQR(){
 
 async function scanCard(){
   const btn = document.getElementById('cardBtn');
+  const stopBtn = document.getElementById('stopCardBtn');
   const msg = document.getElementById('cardMsg');
   if(!todaySession){
     msg.style.color = '#ff8fa0';
@@ -665,23 +711,31 @@ async function scanCard(){
   try{
     btn.disabled = true;
     btn.textContent = 'الكاميرا شغالة، وجهها لبطاقة الطالب...';
+    stopBtn.style.display = 'block';
     cardScanner = new Html5Qrcode('cardReader');
     await cardScanner.start({facingMode:'environment'},
       {fps:10, qrbox:250},
       async code => {
-        try{ await cardScanner.stop(); }catch(e){}
-        btn.disabled = false;
-        btn.textContent = 'فتح كاميرا مسح البطاقة';
+        await stopCardScan();
         recordCard(code);
       }, () => {});
   }catch(e){
     btn.disabled = false;
     btn.textContent = 'فتح كاميرا مسح البطاقة';
+    stopBtn.style.display = 'none';
     msg.style.color = '#ff8fa0';
     msg.textContent = 'ما قدرنا نفتح الكاميرا، اسمح ليها من المتصفح';
   }
 }
-
+async function stopCardScan(){
+  const btn = document.getElementById('cardBtn');
+  const stopBtn = document.getElementById('stopCardBtn');
+  try{ if(cardScanner) await cardScanner.stop(); }catch(e){}
+  cardScanner = null;
+  btn.disabled = false;
+  btn.textContent = 'فتح كاميرا مسح البطاقة';
+  stopBtn.style.display = 'none';
+}
 async function recordCard(code){
   const msg = document.getElementById('cardMsg');
   const match = code.match(/\d{10}/);
@@ -728,7 +782,6 @@ function setPeriod(value){
   document.getElementById('period-' + value).classList.add('active');
   loadReport();
 }
-
 function reportRange(){
   const now = new Date();
   let from, to;
@@ -844,8 +897,11 @@ function drawReport(){
         الرقم الجامعي: ${s.uid}<br>
         رقم الهاتف: ${s.phone || '-'}<br>
         التخصص: ${s.department || '-'}<br>
-        كلمة السر: ${s.passwordPlain ||
-          (s.hasPassword ? 'موجودة لكن ما محفوظة مقروءة' : 'ما عندو كلمة سر')}<br>
+        ${isSuper
+          ? 'كلمة السر: ' + (s.passwordPlain ||
+              (s.hasPassword ? 'موجودة لكن ما محفوظة مقروءة'
+                             : 'ما عندو كلمة سر')) + '<br>'
+          : ''}
         ✅ حضر: ${s.attended} | ❌ غاب: ${s.absent} |
         النسبة: ${s.percent}%
       </small>
@@ -861,6 +917,10 @@ function drawReport(){
       ${isSuper && s.uid !== SUPER_ADMIN.uid && s.isAdmin
         ? `<button class="red small-btn"
              onclick="removeAdmin('${s.uid}')">إزالة الأدمن</button>` : ''}
+      ${isSuper && s.uid !== SUPER_ADMIN.uid
+        ? `<button class="red small-btn"
+             onclick="deleteStudentData('${s.uid}')">
+             حذف بيانات الطالب نهائياً</button>` : ''}
     </div>`).join('') ||
     "<p class='center'>ما في طلاب مسجلين لسه</p>";
 }
@@ -868,6 +928,8 @@ function drawReport(){
 async function editStudent(uid){
   const s = report.find(x => x.uid === uid);
   if(!s) return;
+  if(uid === SUPER_ADMIN.uid && currentAdmin.role !== 'super')
+    return alert('ما بتقدر تعدل بيانات الأدمن الرئيسي');
   const name = prompt('اسم الطالب', s.name);
   if(name === null) return;
   const phone = prompt('رقم الهاتف، 10 أرقام', s.phone || '');
@@ -897,9 +959,31 @@ async function deleteStudentPassword(uid){
   await db.collection('students').doc(uid).set({
     passwordHash:'', passwordPlain:''
   }, {merge:true});
-  await logAction('حذف كلمة سر طالب',
-    (s ? s.name : '') + ' ' + uid);
+  await logAction('حذف كلمة سر طالب', (s ? s.name : '') + ' ' + uid);
   alert('اتحذفت كلمة السر ✅');
+  loadReport();
+}
+
+async function deleteStudentData(uid){
+  if(currentAdmin.role !== 'super')
+    return alert('الأدمن الرئيسي بس البيقدر يحذف بيانات طالب');
+  if(uid === SUPER_ADMIN.uid)
+    return alert('بيانات الأدمن الرئيسي ما بتتمسح');
+  const s = report.find(x => x.uid === uid);
+  if(!confirm('تحذف بيانات ' + (s ? s.name : uid) +
+      ' نهائياً؟ حتتمسح معلوماتو وحضورو كلو')) return;
+
+  await db.collection('students').doc(uid).delete();
+  const attSnap = await db.collection('attendance')
+    .where('uid','==',uid).get();
+  for(const doc of attSnap.docs) await doc.ref.delete();
+  if(admins.some(a => a.uid === uid))
+    await db.collection('admins').doc(uid).delete();
+
+  await logAction('حذف بيانات طالب نهائياً',
+    (s ? s.name : '') + ' ' + uid);
+  alert('اتحذفت بيانات الطالب نهائياً ✅');
+  loadAdmins();
   loadReport();
 }
 
@@ -970,6 +1054,65 @@ function downloadReport(){
   a.click();
 }
 
+async function addMaterial(){
+  const material = {
+    subject:document.getElementById('materialSubject').value,
+    type:document.getElementById('materialType').value,
+    title:document.getElementById('materialTitle').value.trim(),
+    url:document.getElementById('materialUrl').value.trim(),
+    description:document.getElementById('materialDescription').value.trim(),
+    content:document.getElementById('materialContent').value.trim(),
+    addedBy:currentAdmin.name,
+    day:todayKey,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  };
+  if(!material.title || !material.url)
+    return alert('اكتب عنوان الملف والرابط');
+  await db.collection('materials').add(material);
+  await logAction('إضافة ملف للمكتبة',
+    material.subject + ' - ' + material.type + ' - ' + material.title);
+  document.getElementById('materialTitle').value = '';
+  document.getElementById('materialUrl').value = '';
+  document.getElementById('materialDescription').value = '';
+  document.getElementById('materialContent').value = '';
+  alert('اتضاف الملف للمكتبة ✅');
+  loadMaterials();
+}
+
+async function deleteMaterial(id, label){
+  if(!confirm('تحذف الملف ده من المكتبة؟')) return;
+  await db.collection('materials').doc(id).delete();
+  await logAction('حذف ملف من المكتبة', label);
+  loadMaterials();
+}
+
+async function loadMaterials(){
+  const box = document.getElementById('materialsList');
+  try{
+    const snap = await db.collection('materials').get();
+    materials = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    box.innerHTML = SUBJECTS.map(subject => {
+      const subjectMaterials =
+        materials.filter(m => m.subject === subject);
+      return `<div class="item"><b>📘 ${subject}</b>` +
+        MATERIAL_TYPES.map(type => {
+          const files = subjectMaterials.filter(m => m.type === type);
+          return `<small><b>${type} (${files.length})</b></small>` +
+            (files.length
+              ? files.map(m => `<small>• ${m.title}
+                   <button class="red small-btn"
+                     onclick="deleteMaterial('${m.id}',
+                       '${(subject + ' - ' + type + ' - ' + m.title)
+                         .replace(/'/g,'')}')">حذف</button>
+                 </small>`).join('')
+              : '<small>ما في ملفات لسه</small>');
+        }).join('') + '</div>';
+    }).join('');
+  }catch(e){
+    box.innerHTML = "<p class='center'>ما قدرنا نحمل المكتبة</p>";
+  }
+}
+
 async function publishNews(){
   const title = document.getElementById('newsTitle').value.trim();
   const body = document.getElementById('newsBody').value.trim();
@@ -987,14 +1130,12 @@ async function publishNews(){
   alert('اتنشر الخبر لكل الطلاب ✅');
   loadNews();
 }
-
 async function deleteNews(id, title){
   if(!confirm('تحذف الخبر ده؟')) return;
   await db.collection('news').doc(id).delete();
   await logAction('حذف خبر', title);
   loadNews();
 }
-
 async function loadNews(){
   const box = document.getElementById('newsList');
   try{
