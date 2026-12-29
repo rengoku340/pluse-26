@@ -34,6 +34,10 @@
     border:1px solid rgba(255,193,7,.55);color:#ffe082;
     border-radius:18px;padding:17px;line-height:1.9;margin-bottom:16px;
     font-weight:bold;text-align:center}
+  .sync{display:none;background:rgba(33,150,243,.14);
+    border:1px solid rgba(33,150,243,.5);color:#90caf9;
+    border-radius:15px;padding:13px;margin-bottom:16px;
+    font-weight:bold;text-align:center}
   .chips{display:flex;flex-wrap:wrap;gap:9px}
   .chip{background:#12365f;border:1px solid rgba(100,181,246,.45);
     padding:9px 15px;border-radius:999px}
@@ -76,13 +80,15 @@
     <p class="subtitle">سجل بياناتك مرة واحدة للدخول</p>
     <input id="name" placeholder="الاسم الكامل">
     <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric">
-    <input id="phone" placeholder="رقم الهاتف" inputmode="tel">
+    <input id="phone" placeholder="رقم الهاتف، 10 أرقام"
+      inputmode="numeric" maxlength="10">
     <select id="department">
-      <option value="">اختر القسم</option>
-      <option>علوم الحاسوب</option>
-      <option>نظم المعلومات</option>
-      <option>تقنية المعلومات</option>
-      <option>هندسة البرمجيات</option>
+      <option value="">اختر التخصص</option>
+      <option>CC</option>
+      <option>IT</option>
+      <option>نظم معلومات</option>
+      <option>إحصاء</option>
+      <option>رياضيات</option>
       <option>أخرى</option>
     </select>
     <button onclick="saveStudent()">حفظ والدخول</button>
@@ -93,11 +99,12 @@
     <h1 id="studentName"></h1>
     <p class="subtitle">لوحتك الشخصية في PULSE 26</p>
 
+    <div class="sync" id="syncStatus"></div>
     <div class="alert" id="surpriseAlert"></div>
 
     <div class="info-row"><span>رقم الطالب</span><b id="studentUid"></b></div>
     <div class="info-row"><span>رقم الهاتف</span><b id="studentPhone"></b></div>
-    <div class="info-row"><span>القسم</span><b id="studentDepartment"></b></div>
+    <div class="info-row"><span>التخصص</span><b id="studentDepartment"></b></div>
     <div class="info-row"><span>المستوى</span><b>المستوى الأول</b></div>
 
     <div class="section-title">إحصائيات الحضور</div>
@@ -153,7 +160,8 @@
     </div>
 
     <div class="actions" style="margin-top:18px">
-      <button class="alt" onclick="loadStats()">تحديث البيانات</button>
+      <button class="alt" onclick="loadStats();syncPending()">
+        تحديث البيانات</button>
       <button class="alt" onclick="changeStudent()">تسجيل جديد</button>
     </div>
     <button class="danger" onclick="changeStudent()">تسجيل الخروج</button>
@@ -178,25 +186,134 @@ firebase.initializeApp({
   measurementId: "G-EY22MD248Q"
 });
 const db = firebase.firestore();
-let scanner = null, busy = false;
+db.enablePersistence({synchronizeTabs:true}).catch(e => console.error(e));
+
+let scanner = null, syncing = false;
+
+function getQueue(key){
+  return JSON.parse(localStorage.getItem(key) || '[]');
+}
+function setQueue(key, value){
+  localStorage.setItem(key, JSON.stringify(value));
+  updateSyncStatus();
+}
+function pendingCount(){
+  return getQueue('pendingAttendance').length +
+         getQueue('pendingComplaints').length +
+         (localStorage.getItem('pendingStudent') ? 1 : 0);
+}
+function updateSyncStatus(){
+  const box = document.getElementById('syncStatus');
+  if(!box) return;
+  const count = pendingCount();
+  if(count){
+    box.style.display = 'block';
+    box.textContent = navigator.onLine
+      ? '⏳ في ' + count + ' بيانات بتترفع في الخلفية...'
+      : '📴 الشبكة مقطوعة، في ' + count +
+        ' بيانات محفوظة وحتترفع أول ما الشبكة ترجع';
+  }else{
+    box.style.display = 'none';
+  }
+}
+
+async function syncPending(){
+  if(syncing || !navigator.onLine) return;
+  syncing = true;
+  updateSyncStatus();
+
+  try{
+    const pendingStudent = localStorage.getItem('pendingStudent');
+    if(pendingStudent){
+      const s = JSON.parse(pendingStudent);
+      await db.collection('students').doc(s.uid).set({
+        ...s,
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+      }, {merge:true});
+      localStorage.removeItem('pendingStudent');
+    }
+
+    let attendanceQueue = getQueue('pendingAttendance');
+    const remainingAttendance = [];
+    for(const item of attendanceQueue){
+      try{
+        const session =
+          await db.collection('sessions').doc(item.day).get();
+        const cancelled =
+          await db.collection('cancelledLectures').doc(item.day).get();
+
+        if(!session.exists || cancelled.exists){
+          if(item.day < todayKey){
+            showResult(
+              'حضور يوم ' + item.day +
+              ' ما اتسجل لأنو الإدارة ما فعلتو', false);
+          }else{
+            remainingAttendance.push(item);
+            showResult(
+              'حضورك محفوظ، وحيترفع أول ما الإدارة تفعل الليلة', true);
+          }
+          continue;
+        }
+
+        const ref = db.collection('attendance')
+          .doc(item.uid + '_' + item.day);
+        const old = await ref.get();
+        if(!old.exists){
+          await ref.set({
+            ...item,
+            createdAt:firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+        showResult('تم رفع حضورك وتسجيلو بنجاح ✓', true);
+        loadStats();
+      }catch(e){
+        remainingAttendance.push(item);
+      }
+    }
+    setQueue('pendingAttendance', remainingAttendance);
+
+    let complaintsQueue = getQueue('pendingComplaints');
+    const remainingComplaints = [];
+    for(const item of complaintsQueue){
+      try{
+        await db.collection('complaints').add({
+          ...item,
+          createdAt:firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }catch(e){
+        remainingComplaints.push(item);
+      }
+    }
+    setQueue('pendingComplaints', remainingComplaints);
+  }catch(e){
+    console.error(e);
+  }
+
+  syncing = false;
+  updateSyncStatus();
+}
+
+window.addEventListener('online', syncPending);
+window.addEventListener('offline', updateSyncStatus);
+setInterval(syncPending, 15000);
 
 function saveStudent(){
   const name = document.getElementById('name').value.trim();
   const uid = document.getElementById('uid').value.trim();
-  const phone = document.getElementById('phone').value.trim();
+  const phone = document.getElementById('phone').value
+    .replace(/\s/g,'').trim();
   const department = document.getElementById('department').value;
 
-  if(!name || !uid || !phone || !department)
-    return alert('املأ الاسم والرقم الجامعي ورقم الهاتف والقسم');
+  if(!name || !uid || !department)
+    return alert('املأ الاسم والرقم الجامعي والتخصص');
+  if(!/^\d{10}$/.test(phone))
+    return alert('رقم الهاتف لازم يكون 10 أرقام بالضبط');
 
   const student = {name, uid, phone, department};
   localStorage.setItem('student', JSON.stringify(student));
+  localStorage.setItem('pendingStudent', JSON.stringify(student));
   showMain();
-
-  db.collection('students').doc(uid).set({
-    ...student,
-    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-  }, {merge:true}).catch(e => console.error(e));
+  syncPending();
 }
 
 function showMain(){
@@ -213,7 +330,9 @@ function showMain(){
   document.getElementById('studentUid').textContent = s.uid;
   document.getElementById('studentPhone').textContent = s.phone;
   document.getElementById('studentDepartment').textContent = s.department;
+  updateSyncStatus();
   loadStats();
+  syncPending();
 }
 
 function changeStudent(){
@@ -221,7 +340,7 @@ function changeStudent(){
   location.reload();
 }
 
-async function sendComplaint(){
+function sendComplaint(){
   const text = document.getElementById('complaint').value.trim();
   const msg = document.getElementById('complaintMsg');
   if(!text){
@@ -230,28 +349,25 @@ async function sendComplaint(){
     return;
   }
   const s = JSON.parse(localStorage.getItem('student'));
-  msg.textContent = 'جاري الإرسال...';
-  msg.style.color = '#fff';
-  try{
-    await db.collection('complaints').add({
-      name:s.name, uid:s.uid, phone:s.phone,
-      department:s.department, message:text, status:'جديدة',
-      day:todayKey,
-      time:new Date().toLocaleTimeString('ar-EG'),
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    document.getElementById('complaint').value = '';
-    msg.textContent = 'وصلت رسالتك للإدارة ✅';
-    msg.style.color = '#69f0ae';
-  }catch(e){
-    console.error(e);
-    msg.textContent = 'ما اترسلت، الشبكة ضعيفة، حاول تاني';
-    msg.style.color = '#ff8fa0';
-  }
+  const queue = getQueue('pendingComplaints');
+  queue.push({
+    name:s.name, uid:s.uid, phone:s.phone,
+    department:s.department, message:text, status:'جديدة',
+    day:todayKey,
+    time:new Date().toLocaleTimeString('ar-EG')
+  });
+  setQueue('pendingComplaints', queue);
+  document.getElementById('complaint').value = '';
+  msg.textContent = navigator.onLine
+    ? 'اتحفظت رسالتك وبتترفع للإدارة ✅'
+    : 'اتحفظت رسالتك، وحتترفع أول ما الشبكة ترجع ✅';
+  msg.style.color = '#69f0ae';
+  syncPending();
 }
 
 async function loadStats(){
   const s = JSON.parse(localStorage.getItem('student'));
+  if(!s) return;
   try{
     const settings = await db.collection('settings').doc('schedule').get();
     const data = settings.exists ? settings.data() : {};
@@ -277,4 +393,145 @@ async function loadStats(){
       alertBox.style.display = 'block';
       alertBox.textContent =
         '⚡ تنبيه محاضرة مفاجئة: يوم ' + x.day +
-        ' الساعة ' + x
+        ' الساعة ' + x.time +
+        (x.note ? ' • ' + x.note : '');
+    }else{
+      alertBox.style.display = 'none';
+    }
+
+    const attSnap = await db.collection('attendance')
+      .where('uid','==',s.uid).get();
+    const attendance = {};
+    attSnap.docs.forEach(d => attendance[d.data().day] = d.data());
+
+    const pendingDays = getQueue('pendingAttendance')
+      .filter(x => x.uid === s.uid).map(x => x.day);
+
+    let attended = 0, absent = 0;
+    const history = sessionDays.slice().reverse().map(key => {
+      const d = new Date(key + 'T00:00:00');
+      let status, cls;
+      if(attendance[key] || pendingDays.includes(key)){
+        status = attendance[key] ? 'حاضر' : 'حاضر، بيترفع';
+        cls = 'present'; attended++;
+      }else if(key < todayKey){
+        status = 'غائب'; cls = 'absent'; absent++;
+      }else{
+        status = 'اليوم'; cls = 'cancelled';
+      }
+      return {day:DAY_NAMES[d.getDay()], key, status, cls};
+    });
+
+    const total = attended + absent;
+    document.getElementById('attendedNum').textContent = attended;
+    document.getElementById('absentNum').textContent = absent;
+    document.getElementById('totalNum').textContent = total;
+    document.getElementById('percentNum').textContent =
+      (total ? Math.round(attended * 100 / total) : 0) + '%';
+
+    const today = new Date();
+    document.getElementById('schedule').innerHTML = lectures.length
+      ? lectures.map(x =>
+          `<span class="chip ${x.day === today.getDay() ? 'today' : ''}">
+             ${DAY_NAMES[x.day]} ${x.from} - ${x.to}</span>`).join('')
+      : 'لسه ما اتحدد الجدول من الإدارة';
+
+    const statusBox = document.getElementById('todayStatus');
+    if(cancelled.includes(todayKey)){
+      statusBox.textContent = 'حالة حضور اليوم: محاضرة الليلة ملغية ⛔';
+    }else if(attendance[todayKey]){
+      statusBox.textContent =
+        'حالة حضور اليوم: تم تسجيل حضورك اليوم • الساعة ' +
+        (attendance[todayKey].time || '');
+    }else if(pendingDays.includes(todayKey)){
+      statusBox.textContent =
+        'حالة حضور اليوم: حضورك محفوظ وبيترفع في الخلفية ⏳';
+    }else if(sessionDays.includes(todayKey)){
+      statusBox.textContent =
+        'حالة حضور اليوم: الحضور مفعل، لسه ما سجلت حضورك';
+    }else{
+      statusBox.textContent =
+        'حالة حضور اليوم: الإدارة لسه ما فعلت حضور الليلة';
+    }
+
+    document.getElementById('history').innerHTML = history.length
+      ? history.map(h =>
+          `<tr><td>${h.day}</td><td>${h.key}</td>
+           <td><span class="badge ${h.cls}">${h.status}</span></td></tr>`
+        ).join('')
+      : '<tr><td colspan="3">ما في أيام حضور مفعلة لسه</td></tr>';
+
+  }catch(e){
+    console.error(e);
+    document.getElementById('todayStatus').textContent =
+      'الشبكة ضعيفة، بياناتك المحفوظة حتترفع براها';
+  }
+}
+
+function showResult(text, ok){
+  const r = document.getElementById('result');
+  r.textContent = text;
+  r.className = ok ? 'result-ok' : 'result-err';
+  if(ok && navigator.vibrate) navigator.vibrate(180);
+}
+
+function record(code){
+  if(code.trim() !== CODE)
+    return showResult('الكود ده ما صحيح أو بتاع يوم تاني', false);
+
+  const s = JSON.parse(localStorage.getItem('student'));
+  const queue = getQueue('pendingAttendance');
+
+  if(queue.some(x => x.uid === s.uid && x.day === todayKey)){
+    return showResult('حضورك محفوظ أصلاً وبيترفع في الخلفية ✓', true);
+  }
+
+  queue.push({
+    name:s.name, uid:s.uid, phone:s.phone,
+    department:s.department, day:todayKey,
+    time:new Date().toLocaleTimeString('ar-EG')
+  });
+  setQueue('pendingAttendance', queue);
+
+  showResult(navigator.onLine
+    ? 'تم حفظ حضورك، بيترفع هسي في الخلفية ✓'
+    : 'تم حفظ حضورك في تلفونك، حيترفع أول ما الشبكة ترجع ✓', true);
+
+  syncPending();
+}
+
+async function startScan(){
+  const btn = document.getElementById('scanBtn');
+  try{
+    btn.disabled = true;
+    btn.textContent = 'الكاميرا شغالة، وجّهها للكود...';
+    scanner = new Html5Qrcode('reader');
+    await scanner.start({facingMode:'environment'},
+      {fps:10, qrbox:250},
+      async code => {
+        try{ await scanner.stop(); }catch(e){}
+        btn.disabled = false;
+        btn.textContent = 'فتح ماسح QR';
+        record(code);
+      }, () => {});
+  }catch(e){
+    btn.disabled = false;
+    btn.textContent = 'فتح ماسح QR';
+    showResult('ما قدرنا نفتح الكاميرا، اسمح ليها من المتصفح', false);
+  }
+}
+
+document.getElementById('file').onchange = async e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  try{
+    record(await new Html5Qrcode('fileReader').scanFile(f,false));
+  }catch(err){
+    showResult('ما قدرنا نقرأ الكود من الصورة', false);
+  }
+};
+
+showMain();
+</script>
+</body>
+</html>
