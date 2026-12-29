@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -9,43 +10,32 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
   *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
-  body{
-    margin:0;min-height:100vh;padding:22px 16px;color:#fff;text-align:center;
-    background:radial-gradient(circle at top,#164e7e,#0a1628 60%);
-  }
-  .card{
-    max-width:430px;margin:auto;background:rgba(255,255,255,.08);
-    border:1px solid rgba(255,255,255,.15);border-radius:26px;
-    padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,.4);
-    backdrop-filter:blur(10px);animation:up .6s ease;
-  }
-  @keyframes up{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:none}}
+  body{margin:0;min-height:100vh;padding:22px 16px;color:#fff;text-align:center;
+    background:radial-gradient(circle at top,#164e7e,#0a1628 60%)}
+  .card{max-width:430px;margin:auto;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.15);border-radius:26px;padding:28px 22px;
+    box-shadow:0 20px 50px rgba(0,0,0,.4)}
   .heart{font-size:52px;display:inline-block;animation:pulse 1.2s infinite}
   @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
   h2{margin:6px 0;font-size:34px;letter-spacing:2px}
   .sub{color:#bcd7f5;margin:0 0 22px}
-  input,button{
-    width:100%;padding:15px;margin:8px 0;border-radius:15px;border:none;
-    font-size:16px;transition:.25s;
-  }
+  input,button{width:100%;padding:15px;margin:8px 0;border-radius:15px;
+    border:none;font-size:16px}
   input{background:#fff;color:#123;outline:none}
-  input:focus{transform:scale(1.02);box-shadow:0 0 0 4px rgba(30,136,229,.45)}
-  button{background:linear-gradient(90deg,#1e88e5,#00bcd4);color:#fff;font-weight:bold;cursor:pointer}
-  button:active{transform:scale(.97)}
+  button{background:linear-gradient(90deg,#1e88e5,#00bcd4);
+    color:#fff;font-weight:bold;cursor:pointer}
   button:disabled{opacity:.55}
   .alt{background:#263238}
   .ghost{background:transparent;border:1px solid rgba(255,255,255,.35)}
   #reader{border-radius:18px;overflow:hidden;margin:12px 0;background:#000}
   #hello{font-size:19px;font-weight:bold}
+  #stats{background:rgba(255,255,255,.1);border-radius:16px;
+    padding:14px;margin:12px 0;line-height:1.9}
   #result{min-height:30px;font-weight:bold;font-size:18px}
-  .ok{color:#69f0ae}
-  .err{color:#ff8a80}
-  .check{
-    width:84px;height:84px;margin:14px auto;border-radius:50%;
-    background:#00c853;display:none;align-items:center;justify-content:center;
-    font-size:46px;animation:pop .45s ease;
-  }
-  @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  .ok{color:#69f0ae}.err{color:#ff8a80}
+  .check{width:84px;height:84px;margin:14px auto;border-radius:50%;
+    background:#00c853;display:none;align-items:center;
+    justify-content:center;font-size:46px}
 </style>
 </head>
 <body>
@@ -62,6 +52,7 @@
 
   <div id="main" style="display:none">
     <p id="hello"></p>
+    <div id="stats">جاري تحميل جدولك وحضورك...</div>
     <div id="reader"></div>
     <div class="check" id="check">✓</div>
     <button id="scanBtn" onclick="startScan()">📷 فتح الكاميرا ومسح الكود</button>
@@ -74,7 +65,8 @@
 <div id="fileReader" style="display:none"></div>
 
 <script>
-const CODE = "PULSE26-BAHRI";
+const todayKey = new Date().toLocaleDateString('en-CA');
+const CODE = "PULSE26-BAHRI-" + todayKey;
 
 firebase.initializeApp({
   apiKey: "AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
@@ -86,15 +78,13 @@ firebase.initializeApp({
   measurementId: "G-EY22MD248Q"
 });
 const db = firebase.firestore();
-
-let scanner = null;
-let busy = false;
+let scanner = null, busy = false;
 
 function saveStudent(){
   const name = document.getElementById('name').value.trim();
   const uid = document.getElementById('uid').value.trim();
   if(!name || !uid) return alert('اكتب الاسم والرقم الجامعي');
-  localStorage.setItem('student', JSON.stringify({name, uid}));
+  localStorage.setItem('student', JSON.stringify({name,uid}));
   showMain();
 }
 
@@ -104,11 +94,63 @@ function showMain(){
   document.getElementById('register').style.display = 'none';
   document.getElementById('main').style.display = 'block';
   document.getElementById('hello').textContent = 'أهلاً ' + s.name + ' 👋';
+  loadStats();
 }
 
 function changeStudent(){
   localStorage.removeItem('student');
   location.reload();
+}
+
+async function loadStats(){
+  const box = document.getElementById('stats');
+  const s = JSON.parse(localStorage.getItem('student'));
+  const names = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  try{
+    const settings = await db.collection('settings').doc('schedule').get();
+    const days = settings.exists ? (settings.data().days || []) : [];
+    const start = settings.exists ? settings.data().startDate : '';
+
+    const cancelledSnap = await db.collection('cancelledLectures').get();
+    const cancelled = cancelledSnap.docs.map(d => d.id);
+
+    const attSnap = await db.collection('attendance')
+      .where('uid','==',s.uid).get();
+    const attendedDays = attSnap.docs.map(d => d.data().day);
+
+    const today = new Date(); today.setHours(0,0,0,0);
+    let held = 0, absent = 0;
+
+    if(start){
+      const d = new Date(start + 'T00:00:00');
+      while(d < today){
+        const key = d.toLocaleDateString('en-CA');
+        if(days.includes(d.getDay()) && !cancelled.includes(key)){
+          held++;
+          if(!attendedDays.includes(key)) absent++;
+        }
+        d.setDate(d.getDate() + 1);
+      }
+    }
+
+    const attended = attendedDays
+      .filter(day => !cancelled.includes(day)).length;
+    const todayCancelled = cancelled.includes(todayKey);
+    const todayLecture = days.includes(today.getDay());
+
+    box.innerHTML =
+      '📅 محاضراتنا: ' +
+      (days.map(d => names[d]).join('، ') || 'لسه ما اتحددت') +
+      '<br>✅ حضرت: <b>' + attended + '</b> محاضرة' +
+      '<br>❌ غبت: <b>' + absent + '</b> محاضرة' +
+      '<br>📚 محاضرات فاتت: <b>' + held + '</b>' +
+      (todayCancelled ? '<br>⛔ محاضرة الليلة ملغية'
+        : todayLecture ? '<br>🔵 الليلة في محاضرة'
+        : '<br>⚪ الليلة ما في محاضرة');
+  }catch(e){
+    console.error(e);
+    box.textContent = 'ما قدرنا نحمل الجدول والحضور';
+  }
 }
 
 function showResult(text, ok){
@@ -121,15 +163,26 @@ function showResult(text, ok){
 
 async function record(code){
   if(busy) return;
-  if(code.trim() !== CODE) return showResult('الكود ده ما صحيح', false);
+  if(code.trim() !== CODE)
+    return showResult('الكود ده ما صحيح أو بتاع يوم تاني', false);
+
+  const settings = await db.collection('settings').doc('schedule').get();
+  const days = settings.exists ? (settings.data().days || []) : [0,1,2,3,4];
+
+  const cancelled = await db.collection('cancelledLectures')
+    .doc(todayKey).get();
+  if(cancelled.exists)
+    return showResult('محاضرة الليلة ملغية ⛔', false);
+
+  if(!days.includes(new Date().getDay()))
+    return showResult('الليلة ما في محاضرة، الحضور مقفول', false);
 
   busy = true;
   showResult('جاري تسجيل حضورك...', true);
   document.getElementById('check').style.display = 'none';
 
   const s = JSON.parse(localStorage.getItem('student'));
-  const today = new Date().toLocaleDateString('en-CA');
-  const ref = db.collection('attendance').doc(s.uid + '_' + today);
+  const ref = db.collection('attendance').doc(s.uid + '_' + todayKey);
 
   try{
     const old = await ref.get();
@@ -137,13 +190,12 @@ async function record(code){
       showResult('انت مسجل حضورك اليوم أصلاً ✓', true);
     }else{
       await ref.set({
-        name: s.name,
-        uid: s.uid,
-        day: today,
-        time: new Date().toLocaleTimeString('ar-EG'),
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        name:s.name, uid:s.uid, day:todayKey,
+        time:new Date().toLocaleTimeString('ar-EG'),
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()
       });
       showResult('تم تسجيل حضورك بنجاح ✓', true);
+      loadStats();
     }
   }catch(e){
     console.error(e);
@@ -158,17 +210,14 @@ async function startScan(){
     btn.disabled = true;
     btn.textContent = 'الكاميرا شغالة، وجّهها للكود...';
     scanner = new Html5Qrcode('reader');
-    await scanner.start(
-      {facingMode:'environment'},
+    await scanner.start({facingMode:'environment'},
       {fps:10, qrbox:250},
       async code => {
         try{ await scanner.stop(); }catch(e){}
         btn.disabled = false;
         btn.textContent = '📷 فتح الكاميرا ومسح الكود';
         record(code);
-      },
-      () => {}
-    );
+      }, () => {});
   }catch(e){
     btn.disabled = false;
     btn.textContent = '📷 فتح الكاميرا ومسح الكود';
@@ -180,8 +229,7 @@ document.getElementById('file').onchange = async e => {
   const f = e.target.files[0];
   if(!f) return;
   try{
-    const code = await new Html5Qrcode('fileReader').scanFile(f, false);
-    record(code);
+    record(await new Html5Qrcode('fileReader').scanFile(f,false));
   }catch(err){
     showResult('ما قدرنا نقرأ الكود من الصورة', false);
   }
