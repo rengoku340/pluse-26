@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PULSE 26 | الإدارة</title>
+<title>نبض 26 | الإدارة</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -21,7 +21,9 @@
     font-size:36px;font-weight:bold}
   h1{font-size:25px;margin:6px 0 4px}
   .subtitle{color:#d6e9ff;margin:0;font-size:14px}
-  .page{display:none}.page.active{display:block}
+  .page{display:none}.page.active{display:block;animation:pageIn .28s ease}
+  @keyframes pageIn{from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:translateY(0)}}
   .section-title{font-size:20px;font-weight:bold;margin:24px 0 12px;
     border-right:5px solid #29b6f6;padding-right:10px}
   .box{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
@@ -73,6 +75,8 @@
   .badge{display:inline-block;padding:3px 12px;border-radius:999px;
     font-size:13px;font-weight:bold;background:rgba(255,193,7,.18);
     color:#ffd54f}
+  .badge-green{background:rgba(0,200,120,.18);color:#35e0a1}
+  .badge-red{background:rgba(255,80,100,.18);color:#ff8fa0}
   .footer{text-align:center;color:#7f9cbd;margin-top:24px;font-size:13px}
 </style>
 </head>
@@ -82,7 +86,7 @@
   <div id="login">
     <div class="hero">
       <div class="avatar">P</div>
-      <h1>إدارة PULSE 26</h1>
+      <h1>إدارة نبض 26</h1>
       <p class="subtitle">سجل دخولك كأدمن</p>
     </div>
     <div class="box">
@@ -97,7 +101,7 @@
   <div id="app" style="display:none">
     <div class="hero">
       <div class="avatar">P</div>
-      <h1>إدارة PULSE 26</h1>
+      <h1>إدارة نبض 26</h1>
       <p class="subtitle" id="adminHello"></p>
     </div>
 
@@ -228,6 +232,7 @@
           <option>شيتات</option>
           <option>كتب</option>
           <option>امتحانات</option>
+          <option>واجبات وتمارين</option>
         </select>
         <input id="materialTitle"
           placeholder="عنوان الملف، مثال: الشيت الأول">
@@ -263,6 +268,13 @@
     </div>
 
     <div class="page" id="page-more">
+      <div class="section-title">الصداقات</div>
+      <div class="box">
+        <button onclick="loadFriendships()">تحديث الصداقات</button>
+        <p class="count" id="friendshipsCount"></p>
+        <div id="friendshipsList"></div>
+      </div>
+
       <div class="section-title">الشكاوى</div>
       <div class="box">
         <button onclick="loadComplaints()">تحديث الشكاوى</button>
@@ -334,7 +346,7 @@ const SUBJECTS = [
   "الرياضيات الأساسية",
   "مقدمة الإحصاء"
 ];
-const MATERIAL_TYPES = ["شيتات","كتب","امتحانات"];
+const MATERIAL_TYPES = ["شيتات","كتب","امتحانات","واجبات وتمارين"];
 
 const DAY_NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 const MONTH_NAMES = ["يناير","فبراير","مارس","أبريل","مايو","يونيو",
@@ -412,6 +424,7 @@ function enterApp(){
   loadNews();
   loadLogs();
   loadMaterials();
+  loadFriendships();
   checkTodaySession();
 }
 
@@ -440,12 +453,14 @@ function openPage(name){
     .forEach(b => b.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
   document.getElementById('tab-' + name).classList.add('active');
-  window.scrollTo(0,0);
+  window.scrollTo({top:0, behavior:'smooth'});
   if(name === 'qr') checkTodaySession();
   if(name === 'students') loadReport();
   if(name === 'library') loadMaterials();
   if(name === 'news') loadNews();
-  if(name === 'more'){ loadComplaints(); loadAdmins(); loadLogs(); }
+  if(name === 'more'){
+    loadComplaints(); loadAdmins(); loadLogs(); loadFriendships();
+  }
 }
 
 function fillDateSelects(prefix, value){
@@ -1153,6 +1168,57 @@ async function loadNews(){
       "<p class='center'>ما في أخبار منشورة لسه</p>";
   }catch(e){
     box.innerHTML = "<p class='center'>ما قدرنا نحمل الأخبار</p>";
+  }
+}
+
+async function loadFriendships(){
+  const box = document.getElementById('friendshipsList');
+  try{
+    const snap = await db.collection('friendRequests').get();
+    const list = snap.docs.map(d => ({id:d.id, ...d.data()}))
+      .sort((a,b) => (b.day || '').localeCompare(a.day || ''));
+    const accepted = list.filter(r => r.status === 'accepted');
+    const pending = list.filter(r => r.status === 'pending');
+    const rejected = list.filter(r => r.status === 'rejected');
+
+    document.getElementById('friendshipsCount').textContent =
+      'أصدقاء: ' + accepted.length +
+      ' • طلبات معلقة: ' + pending.length;
+
+    const statusBadge = status =>
+      status === 'accepted'
+        ? '<span class="badge badge-green">أصدقاء ✅</span>'
+        : status === 'pending'
+          ? '<span class="badge">طلب معلق ⏳</span>'
+          : '<span class="badge badge-red">مرفوض ❌</span>';
+
+    box.innerHTML =
+      (accepted.length
+        ? '<b>منو صديق منو</b>' + accepted.map(r =>
+            `<div class="item">
+               <b>${r.fromName}</b> 🤝 <b>${r.toName}</b>
+               ${statusBadge(r.status)}
+               <small>${r.fromUid} و ${r.toUid} • ${r.day || ''}</small>
+             </div>`).join('')
+        : "<p class='center'>ما في صداقات مقبولة لسه</p>") +
+      (pending.length
+        ? '<b>طلبات صداقة معلقة</b>' + pending.map(r =>
+            `<div class="item">
+               <b>${r.fromName}</b> رسل طلب لـ <b>${r.toName}</b>
+               ${statusBadge(r.status)}
+               <small>${r.fromUid} ← ${r.toUid} • ${r.day || ''}</small>
+             </div>`).join('')
+        : '') +
+      (rejected.length
+        ? '<b>طلبات مرفوضة</b>' + rejected.map(r =>
+            `<div class="item">
+               <b>${r.fromName}</b> رسل طلب لـ <b>${r.toName}</b>
+               ${statusBadge(r.status)}
+               <small>${r.fromUid} ← ${r.toUid} • ${r.day || ''}</small>
+             </div>`).join('')
+        : '');
+  }catch(e){
+    box.innerHTML = "<p class='center'>ما قدرنا نحمل الصداقات</p>";
   }
 }
 
