@@ -3,214 +3,188 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PULSE 26 | الإدارة</title>
+<title>PULSE 26</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
   body{margin:0;background:#071426;color:#fff;padding:18px 14px 30px}
-  .wrap{max-width:560px;margin:auto}
-  .avatar{width:82px;height:82px;border-radius:50%;margin:8px auto 14px;
+  .wrap{max-width:520px;margin:auto}
+  .avatar{width:86px;height:86px;border-radius:50%;margin:8px auto 14px;
     background:linear-gradient(145deg,#2196f3,#0d47a1);
     display:flex;align-items:center;justify-content:center;
-    font-size:40px;font-weight:bold;box-shadow:0 0 35px rgba(33,150,243,.55)}
-  h1{text-align:center;font-size:26px;margin:8px 0 6px}
-  .subtitle{text-align:center;color:#9db8d6;margin:0 0 18px}
-  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
-  .tabs button{padding:13px 4px;font-size:15px}
-  .tabs button.active{background:linear-gradient(90deg,#00a152,#35e0a1);color:#04240f}
-  .page{display:none}.page.active{display:block}
-  .section-title{font-size:21px;font-weight:bold;margin:24px 0 14px;
+    font-size:42px;font-weight:bold;box-shadow:0 0 35px rgba(33,150,243,.55)}
+  h1{text-align:center;font-size:25px;margin:8px 0 6px;line-height:1.5}
+  .subtitle{text-align:center;color:#9db8d6;margin:0 0 24px}
+  .info-row{display:flex;justify-content:space-between;gap:16px;
+    padding:15px 2px;border-bottom:1px solid rgba(255,255,255,.09)}
+  .info-row span{color:#9db8d6}
+  .section-title{font-size:21px;font-weight:bold;margin:28px 0 14px;
     border-right:5px solid #2196f3;padding-right:10px}
-  .box{background:#0d213d;border:1px solid rgba(80,150,230,.35);
-    border-radius:18px;padding:17px;line-height:1.8}
-  input,select,button{width:100%;padding:14px;margin:7px 0;border-radius:14px;
-    border:none;font-size:16px}
-  input,select{background:#fff;color:#123;outline:none}
-  button{background:linear-gradient(90deg,#1e88e5,#29b6f6);
-    color:#fff;font-weight:bold;cursor:pointer}
-  .green{background:linear-gradient(90deg,#00a152,#35e0a1);color:#04240f}
-  .red{background:#3a1724;color:#ff8fa0;border:1px solid rgba(255,120,140,.35)}
-  .alt{background:#102a49;border:1px solid rgba(100,181,246,.35)}
-  label{color:#c6d7ec;font-weight:bold}
-  .day-card{background:rgba(255,255,255,.05);
-    border:2px solid rgba(255,255,255,.1);border-radius:16px;
-    padding:13px;margin:10px 0;cursor:pointer}
-  .day-card.selected{border-color:#35e0a1;background:rgba(0,200,120,.1)}
-  .day-head{display:flex;justify-content:space-between;align-items:center;
-    font-size:18px;font-weight:bold}
-  .day-details{display:none;margin-top:8px}
-  .day-card.selected .day-details{display:block}
-  .day-times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .day-times label{font-size:13px;text-align:center}
-  .date-selects{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:9px}
-  #qr{background:#fff;padding:16px;border-radius:16px;
-    width:fit-content;margin:16px auto;min-height:272px;min-width:272px;
-    display:flex;align-items:center;justify-content:center}
-  #qr img,#qr canvas{display:block}
-  .center{text-align:center}
-  .count{text-align:center;font-size:19px;font-weight:bold;color:#35e0a1}
-  .item{background:rgba(255,255,255,.06);border-radius:15px;
-    padding:14px;margin:10px 0;line-height:1.9}
-  .item small{color:#bcd7f5;display:block;margin-top:5px;line-height:1.9}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .stat{background:#0d213d;border:1px solid rgba(80,150,230,.35);
-    border-radius:18px;padding:20px 10px;text-align:center}
-  .stat .num{font-size:32px;font-weight:bold;margin-bottom:7px}
+    border-radius:18px;padding:22px 10px;text-align:center}
+  .stat .num{font-size:34px;font-weight:bold;margin-bottom:8px}
   .stat .label{color:#c6d7ec}
-  .green-text{color:#35e0a1}.red-text{color:#ff7b8a}.blue-text{color:#64b5f6}
-  #status,#sessionStatus{font-weight:bold;text-align:center}
+  .green{color:#35e0a1}.red{color:#ff7b8a}.blue{color:#64b5f6}
+  .box{background:#0d213d;border:1px solid rgba(80,150,230,.35);
+    border-radius:18px;padding:17px;line-height:1.9}
+  .alert{display:none;background:rgba(255,193,7,.14);
+    border:1px solid rgba(255,193,7,.55);color:#ffe082;
+    border-radius:18px;padding:17px;line-height:1.9;margin-bottom:16px;
+    font-weight:bold;text-align:center}
+  .sync{display:none;background:rgba(33,150,243,.14);
+    border:1px solid rgba(33,150,243,.5);color:#90caf9;
+    border-radius:15px;padding:13px;margin-bottom:16px;
+    font-weight:bold;text-align:center}
+  input,select,textarea,button{width:100%;padding:15px;margin:8px 0;
+    border-radius:15px;border:none;font-size:16px}
+  input,select,textarea{background:#fff;color:#123;outline:none}
+  button{background:linear-gradient(90deg,#1e88e5,#29b6f6);
+    color:#fff;font-weight:bold;cursor:pointer}
+  button:disabled{opacity:.55}
+  .alt{background:#102a49;border:1px solid rgba(100,181,246,.35)}
+  .danger{background:#3a1724;color:#ff8fa0;
+    border:1px solid rgba(255,120,140,.35)}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #reader{border-radius:18px;overflow:hidden;margin:12px 0;background:#000}
+  #result{display:none;border-radius:15px;padding:15px;margin:12px 0;
+    font-weight:bold;text-align:center}
+  .result-ok{display:block!important;background:rgba(0,200,120,.14);
+    color:#69f0ae;border:1px solid rgba(0,200,120,.4)}
+  .result-err{display:block!important;background:rgba(255,80,100,.13);
+    color:#ff9aa8;border:1px solid rgba(255,80,100,.4)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:13px 6px;text-align:center;
+    border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
+  th{color:#64b5f6;background:rgba(255,255,255,.04)}
+  tr.today-row{background:rgba(33,150,243,.16);font-weight:bold}
+  .badge{display:inline-block;padding:6px 16px;
+    border-radius:999px;font-weight:bold}
+  .present{background:rgba(0,200,120,.16);color:#35e0a1}
+  .absent{background:rgba(255,80,100,.16);color:#ff8fa0}
+  .cancelled{background:rgba(255,193,7,.16);color:#ffd54f}
   .footer{text-align:center;color:#7f9cbd;margin-top:24px;font-size:13px}
+  #registerMsg{text-align:center;font-weight:bold}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="avatar">P</div>
-  <h1>إدارة PULSE 26</h1>
-  <p class="subtitle">اختر القائمة الدايرها من فوق</p>
 
-  <div class="tabs">
-    <button id="tab-lectures" class="active"
-      onclick="openPage('lectures')">المحاضرات</button>
-    <button id="tab-qr" onclick="openPage('qr')">QR</button>
-    <button id="tab-students" onclick="openPage('students')">الطلاب</button>
-    <button id="tab-complaints"
-      onclick="openPage('complaints')">الشكاوى</button>
+  <div id="register">
+    <div class="avatar">P</div>
+    <h1>PULSE 26</h1>
+    <p class="subtitle">سجل بياناتك مرة واحدة للدخول</p>
+    <input id="name" placeholder="الاسم الكامل">
+    <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric">
+    <input id="phone" placeholder="رقم الهاتف، 10 أرقام"
+      inputmode="numeric" maxlength="10">
+    <select id="department">
+      <option value="">اختر التخصص</option>
+      <option>علوم الحاسوب</option>
+      <option>تقنية المعلومات</option>
+      <option>نظم المعلومات</option>
+      <option>إحصاء</option>
+      <option>رياضيات</option>
+      <option>أخرى</option>
+    </select>
+    <input id="password" type="password"
+      placeholder="كلمة سر اختيارية للدخول من تلفون تاني">
+    <button id="registerBtn" onclick="saveStudent()">حفظ والدخول</button>
+    <p id="registerMsg"></p>
   </div>
 
-  <div class="page active" id="page-lectures">
-    <div class="section-title">جدول المحاضرات الأسبوعي</div>
-    <div class="box">
-      <p class="center">
-        اضغط على اليوم عشان تختارو، واكتب اسم المحاضرة والقاعة والزمن
-      </p>
-      <div id="scheduleRows"></div>
-      <label>تاريخ بداية السمستر</label>
-      <div class="date-selects">
-        <select id="startDay"></select>
-        <select id="startMonth"></select>
-        <select id="startYear"></select>
-      </div>
-      <button onclick="saveSchedule()">حفظ الجدول</button>
-      <p id="status"></p>
+  <div id="main" style="display:none">
+    <div class="avatar">P</div>
+    <h1 id="studentName"></h1>
+    <p class="subtitle">لوحتك الشخصية في PULSE 26</p>
+
+    <div class="sync" id="syncStatus"></div>
+    <div class="alert" id="surpriseAlert"></div>
+
+    <div class="info-row"><span>رقم الطالب</span><b id="studentUid"></b></div>
+    <div class="info-row"><span>رقم الهاتف</span><b id="studentPhone"></b></div>
+    <div class="info-row"><span>التخصص</span><b id="studentDepartment"></b></div>
+    <div class="info-row"><span>المستوى</span><b>المستوى الأول</b></div>
+
+    <div class="section-title">إحصائيات الحضور</div>
+    <div class="grid">
+      <div class="stat"><div class="num green" id="attendedNum">-</div>
+        <div class="label">أيام الحضور</div></div>
+      <div class="stat"><div class="num red" id="absentNum">-</div>
+        <div class="label">أيام الغياب</div></div>
+      <div class="stat"><div class="num blue" id="totalNum">-</div>
+        <div class="label">أيام التسجيل المعتمدة</div></div>
+      <div class="stat"><div class="num blue" id="percentNum">-</div>
+        <div class="label">نسبة الحضور</div></div>
     </div>
 
-    <div class="section-title">محاضرة مفاجئة</div>
-    <div class="box">
-      <label>التاريخ</label>
-      <div class="date-selects">
-        <select id="surpriseDay"></select>
-        <select id="surpriseMonth"></select>
-        <select id="surpriseYear"></select>
-      </div>
-      <label>الساعة</label>
-      <input type="time" id="surpriseTime">
-      <label>ملاحظة للطلاب</label>
-      <input type="text" id="surpriseNote"
-        placeholder="مثال: محاضرة تعويضية في القاعة 3">
-      <button onclick="addSurprise()">إرسال تنبيه المحاضرة المفاجئة</button>
-      <div id="surpriseList"></div>
+    <div class="box" id="todayStatus"
+      style="margin-top:14px;text-align:center">
+      جاري تحميل حالة اليوم...
     </div>
 
-    <div class="section-title">إلغاء محاضرة</div>
-    <div class="box">
-      <label>تاريخ المحاضرة الملغية</label>
-      <div class="date-selects">
-        <select id="cancelDay"></select>
-        <select id="cancelMonth"></select>
-        <select id="cancelYear"></select>
-      </div>
-      <input type="text" id="cancelReason" placeholder="سبب الإلغاء، اختياري">
-      <button class="red" onclick="cancelLecture()">إلغاء المحاضرة دي</button>
-      <div id="cancelList"></div>
+    <div class="section-title">جدول المحاضرات</div>
+    <div class="box" style="padding:4px 10px">
+      <table>
+        <thead>
+          <tr><th>اليوم</th><th>المحاضرة</th><th>الزمن</th><th>القاعة</th></tr>
+        </thead>
+        <tbody id="schedule">
+          <tr><td colspan="4">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
     </div>
+
+    <div class="section-title">تسجيل حضور اليوم</div>
+    <div class="box">
+      امسح رمز QR الذي تعرضه الإدارة أو المشرف لتسجيل حضورك لهذا اليوم.
+      لا يمكن تسجيل الحضور مرتين في اليوم نفسه.
+    </div>
+    <div id="reader"></div>
+    <button id="scanBtn" onclick="startScan()">فتح ماسح QR</button>
+    <button class="alt" onclick="document.getElementById('file').click()">
+      رفع صورة الكود من المعرض
+    </button>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div id="result"></div>
+
+    <div class="section-title">سجل الحضور والغياب</div>
+    <div class="box" style="padding:4px 10px">
+      <table>
+        <thead><tr><th>اليوم</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+        <tbody id="history">
+          <tr><td colspan="3">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-title">تواصل مع الإدارة</div>
+    <div class="box">
+      عندك مشكلة في الحضور أو شكوى؟ اكتبها هنا وحتوصل الإدارة باسمك ورقمك الجامعي.
+      <textarea id="complaint" rows="4"
+        placeholder="اكتب رسالتك للإدارة هنا"></textarea>
+      <button onclick="sendComplaint()">إرسال للإدارة</button>
+      <p id="complaintMsg" style="text-align:center;font-weight:bold"></p>
+    </div>
+
+    <div class="actions" style="margin-top:18px">
+      <button class="alt" onclick="loadStats();syncPending()">
+        تحديث البيانات</button>
+      <button class="alt" onclick="changeStudent()">تسجيل جديد</button>
+    </div>
+    <button class="danger" onclick="changeStudent()">تسجيل الخروج</button>
+
+    <div class="footer">POWERED BY PULSE 26</div>
   </div>
-
-  <div class="page" id="page-qr">
-    <div class="section-title">QR حضور الليلة</div>
-    <div class="box center">
-      <p>
-        لو دوست إنشاء، حضور الليلة بيتفعل والغياب بيتحسب.
-        لو ما دوست، الليلة ما بتتحسب غياب لأي طالب.
-      </p>
-      <p id="sessionStatus">جاري التأكد من حالة الليلة...</p>
-      <div id="qr">
-        <p style="color:#123;padding:20px">لسه ما أنشأت QR الليلة</p>
-      </div>
-      <p id="qrText"></p>
-      <button class="green" id="createBtn" onclick="createSession()">
-        إنشاء QR وتفعيل حضور الليلة
-      </button>
-      <button class="alt" onclick="downloadQR()">تنزيل صورة QR</button>
-      <button class="red" id="deleteSessionBtn" style="display:none"
-        onclick="deleteSession()">
-        إلغاء تفعيل الليلة، ما تحسب غياب
-      </button>
-    </div>
-  </div>
-
-  <div class="page" id="page-students">
-    <div class="section-title">إحصائيات الفترة</div>
-    <div class="box">
-      <label>نوع التقرير</label>
-      <select id="reportType">
-        <option value="day">يومي</option>
-        <option value="week">أسبوعي</option>
-        <option value="month">شهري</option>
-        <option value="all">من بداية السمستر</option>
-      </select>
-      <label>اختار يوم داخل الفترة</label>
-      <div class="date-selects">
-        <select id="reportDay"></select>
-        <select id="reportMonth"></select>
-        <select id="reportYear"></select>
-      </div>
-      <button onclick="loadReport()">عرض الإحصائيات</button>
-      <button class="green" onclick="downloadReport()">تنزيل Excel</button>
-      <p class="center" id="reportRange"></p>
-    </div>
-
-    <div class="grid" style="margin-top:14px">
-      <div class="stat"><div class="num blue-text" id="studentsNum">-</div>
-        <div class="label">عدد الطلاب</div></div>
-      <div class="stat"><div class="num blue-text" id="lecturesNum">-</div>
-        <div class="label">محاضرات مفعلة</div></div>
-      <div class="stat"><div class="num green-text" id="presentNum">-</div>
-        <div class="label">مرات الحضور</div></div>
-      <div class="stat"><div class="num red-text" id="absentNum">-</div>
-        <div class="label">مرات الغياب</div></div>
-    </div>
-
-    <div class="section-title">كل الطلاب ومعلوماتهم</div>
-    <div class="box">
-      <input type="text" id="search"
-        placeholder="ابحث بالاسم أو الرقم الجامعي أو الهاتف أو التخصص"
-        oninput="drawReport()">
-      <p class="count" id="count"></p>
-      <div id="list"></div>
-    </div>
-  </div>
-
-  <div class="page" id="page-complaints">
-    <div class="section-title">شكاوى ورسائل الطلاب</div>
-    <div class="box">
-      <button onclick="loadComplaints()">تحديث الشكاوى</button>
-      <p class="count" id="complaintsCount"></p>
-      <div id="complaintsList"></div>
-    </div>
-  </div>
-
-  <div class="footer">POWERED BY PULSE 26</div>
 </div>
+<div id="fileReader" style="display:none"></div>
 
 <script>
-const ADMIN_PASSWORD = "pulse26admin";
-if(prompt("اكتب كلمة مرور الإدارة") !== ADMIN_PASSWORD){
-  document.body.innerHTML =
-    "<h2 style='text-align:center;margin-top:80px'>كلمة المرور غلط</h2>";
-  throw new Error("wrong password");
-}
+const todayKey = new Date().toLocaleDateString('en-CA');
+const CODE = "PULSE26-BAHRI-" + todayKey;
+const DAY_NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 
 firebase.initializeApp({
   apiKey: "AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
@@ -218,444 +192,424 @@ firebase.initializeApp({
   projectId: "pluse-26",
   storageBucket: "pluse-26.firebasestorage.app",
   messagingSenderId: "579471941126",
-  appId: "1:579471941126:web:db8672d67f54d6cb4c6d87"
+  appId: "1:579471941126:web:db8672d67f54d6cb4c6d87",
+  measurementId: "G-EY22MD248Q"
 });
 const db = firebase.firestore();
+db.enablePersistence({synchronizeTabs:true}).catch(e => console.error(e));
 
-const DAY_NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
-const MONTH_NAMES = ["يناير","فبراير","مارس","أبريل","مايو","يونيو",
-  "يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-const todayKey = new Date().toLocaleDateString('en-CA');
+let scanner = null, syncing = false;
 
-let lectureDays = [], lectures = [], startDate = '';
-let cancelledDays = [], surpriseDays = [], sessionDays = [], report = [];
-let todaySession = false;
-
-function openPage(name){
-  document.querySelectorAll('.page')
-    .forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tabs button')
-    .forEach(b => b.classList.remove('active'));
-  document.getElementById('page-' + name).classList.add('active');
-  document.getElementById('tab-' + name).classList.add('active');
-  if(name === 'qr') checkTodaySession();
-  if(name === 'complaints') loadComplaints();
-  if(name === 'students') loadReport();
+function getQueue(key){
+  return JSON.parse(localStorage.getItem(key) || '[]');
 }
-
-function fillDateSelects(prefix, value){
-  const d = value ? new Date(value + 'T00:00:00') : new Date();
-  document.getElementById(prefix + 'Day').innerHTML =
-    Array.from({length:31}, (_,i) =>
-      `<option value="${i+1}">${i+1}</option>`).join('');
-  document.getElementById(prefix + 'Month').innerHTML =
-    MONTH_NAMES.map((name,i) =>
-      `<option value="${i+1}">${name}</option>`).join('');
-  const year = new Date().getFullYear();
-  document.getElementById(prefix + 'Year').innerHTML =
-    [year-1, year, year+1].map(y =>
-      `<option value="${y}">${y}</option>`).join('');
-  document.getElementById(prefix + 'Day').value = d.getDate();
-  document.getElementById(prefix + 'Month').value = d.getMonth() + 1;
-  document.getElementById(prefix + 'Year').value = d.getFullYear();
+function setQueue(key, value){
+  localStorage.setItem(key, JSON.stringify(value));
+  updateSyncStatus();
 }
-
-function readDateSelects(prefix){
-  const day = String(document.getElementById(prefix + 'Day').value)
-    .padStart(2,'0');
-  const month = String(document.getElementById(prefix + 'Month').value)
-    .padStart(2,'0');
-  const year = document.getElementById(prefix + 'Year').value;
-  return `${year}-${month}-${day}`;
+function pendingCount(){
+  return getQueue('pendingAttendance').length +
+         getQueue('pendingComplaints').length +
+         (localStorage.getItem('pendingStudent') ? 1 : 0);
 }
-
-['start','surprise','cancel','report']
-  .forEach(prefix => fillDateSelects(prefix, todayKey));
-
-document.getElementById('scheduleRows').innerHTML =
-  DAY_NAMES.map((name,i) => `
-    <div class="day-card" id="card-${i}" onclick="toggleDay(${i}, event)">
-      <div class="day-head">
-        <span>${name}</span><span id="mark-${i}">⬜</span>
-      </div>
-      <div class="day-details">
-        <input type="text" id="subject-${i}"
-          placeholder="اسم المحاضرة، مثال: رياضيات 1">
-        <input type="text" id="hall-${i}"
-          placeholder="القاعة، مثال: قاعة 3">
-        <div class="day-times">
-          <label>من<input type="time" id="from-${i}" value="08:00"></label>
-          <label>إلى<input type="time" id="to-${i}" value="10:00"></label>
-        </div>
-      </div>
-    </div>`).join('');
-
-function toggleDay(i, event){
-  if(event.target.tagName === 'INPUT') return;
-  const card = document.getElementById('card-' + i);
-  card.classList.toggle('selected');
-  document.getElementById('mark-' + i).textContent =
-    card.classList.contains('selected') ? '✅' : '⬜';
-}
-
-function showQR(){
-  const code = "PULSE26-BAHRI-" + todayKey;
-  const box = document.getElementById('qr');
-  box.innerHTML = "";
-  new QRCode(box, {text:code, width:240, height:240});
-  document.getElementById('qrText').textContent = "كود الليلة: " + code;
-}
-function hideQR(){
-  document.getElementById('qr').innerHTML =
-    "<p style='color:#123;padding:20px'>لسه ما أنشأت QR الليلة</p>";
-  document.getElementById('qrText').textContent = "";
-}
-
-async function checkTodaySession(){
-  try{
-    const doc = await db.collection('sessions').doc(todayKey).get();
-    todaySession = doc.exists;
-  }catch(e){ todaySession = false; }
-  updateSessionUI();
-}
-
-function updateSessionUI(){
-  const status = document.getElementById('sessionStatus');
-  const createBtn = document.getElementById('createBtn');
-  const deleteBtn = document.getElementById('deleteSessionBtn');
-  if(todaySession){
-    status.textContent = 'حضور الليلة مفعل ✅ الغياب حيتحسب';
-    status.style.color = '#35e0a1';
-    createBtn.textContent = 'QR الليلة منشأ أصلاً ✅';
-    deleteBtn.style.display = 'block';
-    showQR();
+function updateSyncStatus(){
+  const box = document.getElementById('syncStatus');
+  if(!box) return;
+  const count = pendingCount();
+  if(count){
+    box.style.display = 'block';
+    box.textContent = navigator.onLine
+      ? '⏳ في ' + count + ' بيانات بتترفع في الخلفية...'
+      : '📴 الشبكة مقطوعة، في ' + count +
+        ' بيانات محفوظة وحتترفع أول ما الشبكة ترجع';
   }else{
-    status.textContent = 'حضور الليلة لسه ما اتفعل، ما في غياب حيتحسب';
-    status.style.color = '#ffd54f';
-    createBtn.textContent = 'إنشاء QR وتفعيل حضور الليلة';
-    deleteBtn.style.display = 'none';
-    hideQR();
+    box.style.display = 'none';
   }
 }
 
-async function createSession(){
-  if(todaySession) return;
-  if(!confirm('متأكد؟ أول ما تنشئ الكود، غياب الليلة حيتحسب على الما حضروا'))
-    return;
+async function hashPassword(password){
+  if(!password) return '';
+  const data = new TextEncoder().encode('PULSE26-' + password);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(hash)]
+    .map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function withTimeout(promise, ms){
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('timeout')), ms))
+  ]);
+}
+
+async function saveStudent(){
+  const name = document.getElementById('name').value.trim();
+  const uid = document.getElementById('uid').value.trim();
+  const phone = document.getElementById('phone').value
+    .replace(/\s/g,'').trim();
+  const department = document.getElementById('department').value;
+  const password = document.getElementById('password').value;
+  const msg = document.getElementById('registerMsg');
+  const btn = document.getElementById('registerBtn');
+
+  if(!name || !uid || !department)
+    return alert('املأ الاسم والرقم الجامعي والتخصص');
+  if(!/^\d{10}$/.test(phone))
+    return alert('رقم الهاتف لازم يكون 10 أرقام بالضبط');
+
+  btn.disabled = true;
+  msg.style.color = '#fff';
+  msg.textContent = 'جاري التأكد من الرقم الجامعي...';
+
+  const passwordHash = await hashPassword(password);
+  let existing = null, checked = false;
+
   try{
-    await db.collection('sessions').doc(todayKey).set({
-      day:todayKey,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    todaySession = true;
-    updateSessionUI();
-    alert('تم إنشاء QR وتفعيل حضور الليلة ✅');
+    const doc = await withTimeout(
+      db.collection('students').doc(uid).get(), 8000);
+    checked = true;
+    if(doc.exists) existing = doc.data();
   }catch(e){
-    alert('ما اتفعل، الشبكة ضعيفة، حاول تاني');
+    checked = false;
   }
-}
 
-async function deleteSession(){
-  if(!confirm('تلغي تفعيل الليلة؟ كده غياب الليلة ما حيتحسب')) return;
-  await db.collection('sessions').doc(todayKey).delete();
-  todaySession = false;
-  updateSessionUI();
-}
-
-function downloadQR(){
-  if(!todaySession) return alert('أنشئ QR الليلة أولاً');
-  const img = document.querySelector('#qr img');
-  const canvas = document.querySelector('#qr canvas');
-  if(!img && !canvas) return alert('الكود لسه ما ظهر');
-  const a = document.createElement('a');
-  a.href = img && img.src ? img.src : canvas.toDataURL('image/png');
-  a.download = 'pulse26-qr-' + todayKey + '.png';
-  a.click();
-}
-
-async function loadSchedule(){
-  try{
-    const doc = await db.collection('settings').doc('schedule').get();
-    const data = doc.exists ? doc.data() : {};
-    lectures = data.lectures || (data.days || []).map(day =>
-      ({day, from:'08:00', to:'10:00', subject:'', hall:''}));
-    lectureDays = lectures.map(x => x.day);
-    startDate = data.startDate || '';
-    lectures.forEach(x => {
-      document.getElementById('card-' + x.day).classList.add('selected');
-      document.getElementById('mark-' + x.day).textContent = '✅';
-      document.getElementById('subject-' + x.day).value = x.subject || '';
-      document.getElementById('hall-' + x.day).value = x.hall || '';
-      document.getElementById('from-' + x.day).value = x.from || '08:00';
-      document.getElementById('to-' + x.day).value = x.to || '10:00';
-    });
-    if(startDate) fillDateSelects('start', startDate);
-    updateStatus();
-  }catch(e){
-    document.getElementById('status').textContent =
-      'الشبكة ضعيفة، الجدول المحفوظ ما اتحمل';
-  }
-}
-
-async function saveSchedule(){
-  lectures = [];
-  DAY_NAMES.forEach((name,i) => {
-    if(document.getElementById('card-' + i)
-        .classList.contains('selected')){
-      lectures.push({
-        day:i,
-        subject:document.getElementById('subject-' + i).value.trim(),
-        hall:document.getElementById('hall-' + i).value.trim(),
-        from:document.getElementById('from-' + i).value,
-        to:document.getElementById('to-' + i).value
-      });
+  if(existing){
+    const sameStudent = existing.phone === phone;
+    if(!sameStudent){
+      btn.disabled = false;
+      msg.style.color = '#ff8fa0';
+      msg.textContent =
+        'الرقم الجامعي ده مسجل قبل كده لطالب تاني، ' +
+        'اتأكد من رقمك أو كلم الإدارة';
+      return;
     }
-  });
-  lectureDays = lectures.map(x => x.day);
-  startDate = readDateSelects('start');
-  try{
-    await db.collection('settings').doc('schedule').set({
-      days:lectureDays, lectures, startDate,
-      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    updateStatus();
-    alert('تم حفظ الجدول ✅');
-  }catch(e){
-    alert('ما اتحفظ، الشبكة ضعيفة، حاول تاني');
+    if(existing.passwordHash &&
+       existing.passwordHash !== passwordHash){
+      btn.disabled = false;
+      msg.style.color = '#ff8fa0';
+      msg.textContent = 'كلمة السر غلط، اكتب كلمة سرك الاخترتها أول مرة';
+      return;
+    }
   }
+
+  const student = {name, uid, phone, department};
+  const toSave = {...student};
+  if(passwordHash) toSave.passwordHash = passwordHash;
+  else if(existing && existing.passwordHash)
+    toSave.passwordHash = existing.passwordHash;
+
+  localStorage.setItem('student', JSON.stringify(student));
+  localStorage.setItem('pendingStudent', JSON.stringify(toSave));
+  btn.disabled = false;
+  msg.textContent = checked
+    ? ''
+    : 'الشبكة ضعيفة، دخلناك وحنتأكد من الرقم في الخلفية';
+  showMain();
+  syncPending();
 }
 
-function updateStatus(){
-  const today = lectures.find(x => x.day === new Date().getDay());
-  document.getElementById('status').textContent = today
-    ? `الليلة: ${today.subject || 'محاضرة'} ` +
-      `من ${today.from} إلى ${today.to}` +
-      (today.hall ? ' في ' + today.hall : '')
-    : 'الليلة ما يوم محاضرة في الجدول';
-}
-
-async function addSurprise(){
-  const day = readDateSelects('surprise');
-  const time = document.getElementById('surpriseTime').value;
-  const note = document.getElementById('surpriseNote').value.trim();
-  if(!time) return alert('اختار ساعة المحاضرة المفاجئة');
-  await db.collection('surpriseLectures').doc(day)
-    .set({day, time, note,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  alert('تم إرسال تنبيه المحاضرة المفاجئة ✅');
-  loadSurprises();
-}
-async function deleteSurprise(day){
-  await db.collection('surpriseLectures').doc(day).delete();
-  loadSurprises();
-}
-async function loadSurprises(){
+async function syncPending(){
+  if(syncing || !navigator.onLine) return;
+  syncing = true;
+  updateSyncStatus();
   try{
-    const snap = await db.collection('surpriseLectures').get();
-    const list = snap.docs.map(d => d.data())
-      .sort((a,b) => a.day.localeCompare(b.day));
-    surpriseDays = list.map(x => x.day);
-    document.getElementById('surpriseList').innerHTML =
-      list.map(x => `<div class="item"><b>⚡ ${x.day} الساعة ${x.time}</b>
-        <small>${x.note || 'محاضرة مفاجئة'}</small>
-        <button class="red" onclick="deleteSurprise('${x.day}')">حذف</button>
-        </div>`).join('') ||
-      "<p class='center'>ما في محاضرات مفاجئة</p>";
-  }catch(e){}
-}
-
-async function cancelLecture(){
-  const day = readDateSelects('cancel');
-  const reason = document.getElementById('cancelReason').value.trim();
-  await db.collection('cancelledLectures').doc(day).set({day, reason});
-  alert('تم إلغاء محاضرة ' + day);
-  loadCancellations();
-}
-async function restoreLecture(day){
-  await db.collection('cancelledLectures').doc(day).delete();
-  loadCancellations();
-}
-async function loadCancellations(){
-  try{
-    const snap = await db.collection('cancelledLectures').get();
-    const list = snap.docs.map(d => d.data())
-      .sort((a,b) => a.day.localeCompare(b.day));
-    cancelledDays = list.map(c => c.day);
-    document.getElementById('cancelList').innerHTML =
-      list.map(c => `<div class="item"><b>ملغية: ${c.day}</b>
-        <small>${c.reason || 'بدون سبب'}</small>
-        <button class="alt" onclick="restoreLecture('${c.day}')">
-          التراجع عن الإلغاء</button></div>`).join('') ||
-      "<p class='center'>ما في محاضرات ملغية</p>";
-  }catch(e){}
-}
-
-async function loadComplaints(){
-  const box = document.getElementById('complaintsList');
-  box.innerHTML = "<p class='center'>جاري تحميل الشكاوى...</p>";
-  try{
-    const snap = await db.collection('complaints').get();
-    const list = snap.docs.map(d => ({id:d.id, ...d.data()}))
-      .sort((a,b) => (b.day || '').localeCompare(a.day || ''));
-    document.getElementById('complaintsCount').textContent =
-      'عدد الرسائل: ' + list.length;
-    box.innerHTML = list.map(c => `
-      <div class="item">
-        <b>${c.name}</b>
-        <small>
-          الرقم الجامعي: ${c.uid}<br>
-          رقم الهاتف: ${c.phone || '-'}<br>
-          التخصص: ${c.department || '-'}<br>
-          ${c.day || ''} ${c.time || ''}
-        </small>
-        <p>${c.message}</p>
-        <button class="alt" onclick="deleteComplaint('${c.id}')">
-          حذف الرسالة</button>
-      </div>`).join('') ||
-      "<p class='center'>ما في شكاوى لسه 🎉</p>";
-  }catch(e){
-    box.innerHTML =
-      "<p class='center'>ما قدرنا نحمل الشكاوى، الشبكة ضعيفة</p>";
-  }
-}
-async function deleteComplaint(id){
-  await db.collection('complaints').doc(id).delete();
-  loadComplaints();
-}
-
-function reportRange(){
-  const type = document.getElementById('reportType').value;
-  const chosen = readDateSelects('report');
-  const d = new Date(chosen + 'T00:00:00');
-  let from, to;
-  if(type === 'day'){
-    from = to = chosen;
-  }else if(type === 'week'){
-    const start = new Date(d);
-    start.setDate(d.getDate() - d.getDay());
-    const end = new Date(start);
-    end.setDate(start.getDate() + 6);
-    from = start.toLocaleDateString('en-CA');
-    to = end.toLocaleDateString('en-CA');
-  }else if(type === 'month'){
-    from = chosen.slice(0,8) + '01';
-    to = new Date(d.getFullYear(), d.getMonth() + 1, 0)
-      .toLocaleDateString('en-CA');
-  }else{
-    from = startDate || '2000-01-01';
-    to = todayKey;
-  }
-  return {from, to};
-}
-
-async function loadReport(){
-  document.getElementById('count').textContent = 'جاري التحميل...';
-  try{
-    await Promise.all([loadCancellations(), loadSurprises()]);
-    const sessionsSnap = await db.collection('sessions').get();
-    sessionDays = sessionsSnap.docs.map(d => d.id);
-
-    const {from, to} = reportRange();
-    document.getElementById('reportRange').textContent =
-      'الفترة: من ' + from + ' إلى ' + to;
-
-    const held = sessionDays.filter(day =>
-      day >= from && day <= to && day <= todayKey &&
-      !cancelledDays.includes(day) &&
-      (!startDate || day >= startDate)
-    ).sort();
-    const pastHeld = held.filter(day => day < todayKey);
-
-    const studentsSnap = await db.collection('students').get();
-    const attendanceSnap = await db.collection('attendance').get();
-    const byStudent = {};
-
-    studentsSnap.docs.forEach(doc => {
-      const s = doc.data();
-      byStudent[s.uid] = {
-        name:s.name, uid:s.uid, phone:s.phone || '',
-        department:s.department || '', days:new Set()
-      };
-    });
-    attendanceSnap.docs.forEach(doc => {
-      const r = doc.data();
-      if(!byStudent[r.uid]){
-        byStudent[r.uid] = {
-          name:r.name, uid:r.uid, phone:r.phone || '',
-          department:r.department || '', days:new Set()
-        };
+    const pendingStudent = localStorage.getItem('pendingStudent');
+    if(pendingStudent){
+      const s = JSON.parse(pendingStudent);
+      const doc = await db.collection('students').doc(s.uid).get();
+      if(doc.exists && doc.data().phone &&
+         doc.data().phone !== s.phone){
+        showResult(
+          'تنبيه: الرقم الجامعي مسجل برقم هاتف تاني، كلم الإدارة',
+          false);
+      }else{
+        await db.collection('students').doc(s.uid).set({
+          ...s,
+          updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+        }, {merge:true});
       }
-      if(r.phone) byStudent[r.uid].phone = r.phone;
-      if(r.department) byStudent[r.uid].department = r.department;
-      if(held.includes(r.day)) byStudent[r.uid].days.add(r.day);
+      localStorage.removeItem('pendingStudent');
+    }
+
+    const attendanceQueue = getQueue('pendingAttendance');
+    const remainingAttendance = [];
+    for(const item of attendanceQueue){
+      try{
+        const session =
+          await db.collection('sessions').doc(item.day).get();
+        const cancelled =
+          await db.collection('cancelledLectures').doc(item.day).get();
+        if(!session.exists || cancelled.exists){
+          if(item.day < todayKey){
+            showResult(
+              'حضور يوم ' + item.day +
+              ' ما اتسجل لأنو الإدارة ما فعلتو', false);
+          }else{
+            remainingAttendance.push(item);
+            showResult(
+              'حضورك محفوظ، وحيترفع أول ما الإدارة تفعل الليلة', true);
+          }
+          continue;
+        }
+        const ref = db.collection('attendance')
+          .doc(item.uid + '_' + item.day);
+        const old = await ref.get();
+        if(!old.exists){
+          await ref.set({
+            ...item,
+            createdAt:firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+        showResult('تم رفع حضورك وتسجيلو بنجاح ✓', true);
+        loadStats();
+      }catch(e){
+        remainingAttendance.push(item);
+      }
+    }
+    setQueue('pendingAttendance', remainingAttendance);
+
+    const complaintsQueue = getQueue('pendingComplaints');
+    const remainingComplaints = [];
+    for(const item of complaintsQueue){
+      try{
+        await db.collection('complaints').add({
+          ...item,
+          createdAt:firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }catch(e){
+        remainingComplaints.push(item);
+      }
+    }
+    setQueue('pendingComplaints', remainingComplaints);
+  }catch(e){
+    console.error(e);
+  }
+  syncing = false;
+  updateSyncStatus();
+}
+
+window.addEventListener('online', syncPending);
+window.addEventListener('offline', updateSyncStatus);
+setInterval(syncPending, 15000);
+
+function showMain(){
+  const s = JSON.parse(localStorage.getItem('student') || 'null');
+  if(!s) return;
+  if(!s.phone || !s.department){
+    document.getElementById('name').value = s.name || '';
+    document.getElementById('uid').value = s.uid || '';
+    return;
+  }
+  document.getElementById('register').style.display = 'none';
+  document.getElementById('main').style.display = 'block';
+  document.getElementById('studentName').textContent = s.name;
+  document.getElementById('studentUid').textContent = s.uid;
+  document.getElementById('studentPhone').textContent = s.phone;
+  document.getElementById('studentDepartment').textContent = s.department;
+  updateSyncStatus();
+  loadStats();
+  syncPending();
+}
+
+function changeStudent(){
+  localStorage.removeItem('student');
+  location.reload();
+}
+
+function sendComplaint(){
+  const text = document.getElementById('complaint').value.trim();
+  const msg = document.getElementById('complaintMsg');
+  if(!text){
+    msg.textContent = 'اكتب رسالتك أولاً';
+    msg.style.color = '#ff8fa0';
+    return;
+  }
+  const s = JSON.parse(localStorage.getItem('student'));
+  const queue = getQueue('pendingComplaints');
+  queue.push({
+    name:s.name, uid:s.uid, phone:s.phone,
+    department:s.department, message:text, status:'جديدة',
+    day:todayKey,
+    time:new Date().toLocaleTimeString('ar-EG')
+  });
+  setQueue('pendingComplaints', queue);
+  document.getElementById('complaint').value = '';
+  msg.textContent = navigator.onLine
+    ? 'اتحفظت رسالتك وبتترفع للإدارة ✅'
+    : 'اتحفظت رسالتك، وحتترفع أول ما الشبكة ترجع ✅';
+  msg.style.color = '#69f0ae';
+  syncPending();
+}
+
+async function loadStats(){
+  const s = JSON.parse(localStorage.getItem('student'));
+  if(!s) return;
+  try{
+    const settings = await db.collection('settings').doc('schedule').get();
+    const data = settings.exists ? settings.data() : {};
+    const lectures = (data.lectures ||
+      (data.days || []).map(day => ({day, from:'', to:''})))
+      .slice().sort((a,b) => a.day - b.day);
+
+    const cancelledSnap = await db.collection('cancelledLectures').get();
+    const cancelled = cancelledSnap.docs.map(d => d.id);
+
+    const sessionsSnap = await db.collection('sessions').get();
+    const sessionDays = sessionsSnap.docs.map(d => d.id)
+      .filter(day => day <= todayKey && !cancelled.includes(day))
+      .sort();
+
+    const surpriseSnap = await db.collection('surpriseLectures').get();
+    const surprises = surpriseSnap.docs.map(d => d.data())
+      .filter(x => x.day >= todayKey)
+      .sort((a,b) => a.day.localeCompare(b.day));
+
+    const alertBox = document.getElementById('surpriseAlert');
+    if(surprises.length){
+      const x = surprises[0];
+      alertBox.style.display = 'block';
+      alertBox.textContent =
+        '⚡ تنبيه محاضرة مفاجئة: يوم ' + x.day +
+        ' الساعة ' + x.time +
+        (x.note ? ' • ' + x.note : '');
+    }else{
+      alertBox.style.display = 'none';
+    }
+
+    const attSnap = await db.collection('attendance')
+      .where('uid','==',s.uid).get();
+    const attendance = {};
+    attSnap.docs.forEach(d => attendance[d.data().day] = d.data());
+
+    const pendingDays = getQueue('pendingAttendance')
+      .filter(x => x.uid === s.uid).map(x => x.day);
+
+    let attended = 0, absent = 0;
+    const history = sessionDays.slice().reverse().map(key => {
+      const d = new Date(key + 'T00:00:00');
+      let status, cls;
+      if(attendance[key] || pendingDays.includes(key)){
+        status = attendance[key] ? 'حاضر' : 'حاضر، بيترفع';
+        cls = 'present'; attended++;
+      }else if(key < todayKey){
+        status = 'غائب'; cls = 'absent'; absent++;
+      }else{
+        status = 'اليوم'; cls = 'cancelled';
+      }
+      return {day:DAY_NAMES[d.getDay()], key, status, cls};
     });
 
-    report = Object.values(byStudent).map(s => {
-      const attended = held.filter(day => s.days.has(day)).length;
-      const attendedPast = pastHeld.filter(day => s.days.has(day)).length;
-      const absent = pastHeld.length - attendedPast;
-      const total = attended + absent;
-      return {...s, attended, absent, lectures:held.length,
-        percent:total ? Math.round(attended * 100 / total) : 0};
-    }).sort((a,b) => a.name.localeCompare(b.name,'ar'));
+    const total = attended + absent;
+    document.getElementById('attendedNum').textContent = attended;
+    document.getElementById('absentNum').textContent = absent;
+    document.getElementById('totalNum').textContent = total;
+    document.getElementById('percentNum').textContent =
+      (total ? Math.round(attended * 100 / total) : 0) + '%';
 
-    document.getElementById('studentsNum').textContent = report.length;
-    document.getElementById('lecturesNum').textContent = held.length;
-    document.getElementById('presentNum').textContent =
-      report.reduce((sum,s) => sum + s.attended, 0);
-    document.getElementById('absentNum').textContent =
-      report.reduce((sum,s) => sum + s.absent, 0);
-    drawReport();
+    const today = new Date();
+    document.getElementById('schedule').innerHTML = lectures.length
+      ? lectures.map(x => `
+          <tr class="${x.day === today.getDay() ? 'today-row' : ''}">
+            <td>${DAY_NAMES[x.day]}</td>
+            <td>${x.subject || '-'}</td>
+            <td>${x.from || ''} - ${x.to || ''}</td>
+            <td>${x.hall || '-'}</td>
+          </tr>`).join('')
+      : '<tr><td colspan="4">لسه ما اتحدد الجدول من الإدارة</td></tr>';
+
+    const statusBox = document.getElementById('todayStatus');
+    if(cancelled.includes(todayKey)){
+      statusBox.textContent = 'حالة حضور اليوم: محاضرة الليلة ملغية ⛔';
+    }else if(attendance[todayKey]){
+      statusBox.textContent =
+        'حالة حضور اليوم: تم تسجيل حضورك اليوم • الساعة ' +
+        (attendance[todayKey].time || '');
+    }else if(pendingDays.includes(todayKey)){
+      statusBox.textContent =
+        'حالة حضور اليوم: حضورك محفوظ وبيترفع في الخلفية ⏳';
+    }else if(sessionDays.includes(todayKey)){
+      statusBox.textContent =
+        'حالة حضور اليوم: الحضور مفعل، لسه ما سجلت حضورك';
+    }else{
+      statusBox.textContent =
+        'حالة حضور اليوم: الإدارة لسه ما فعلت حضور الليلة';
+    }
+
+    document.getElementById('history').innerHTML = history.length
+      ? history.map(h =>
+          `<tr><td>${h.day}</td><td>${h.key}</td>
+           <td><span class="badge ${h.cls}">${h.status}</span></td></tr>`
+        ).join('')
+      : '<tr><td colspan="3">ما في أيام حضور مفعلة لسه</td></tr>';
+
   }catch(e){
-    document.getElementById('count').textContent =
-      'ما قدرنا نحمل البيانات، الشبكة ضعيفة';
+    console.error(e);
+    document.getElementById('todayStatus').textContent =
+      'الشبكة ضعيفة، بياناتك المحفوظة حتترفع براها';
   }
 }
 
-function filteredReport(){
-  const q = document.getElementById('search').value.trim();
-  return report.filter(s =>
-    s.name.includes(q) || s.uid.includes(q) ||
-    (s.phone || '').includes(q) ||
-    (s.department || '').includes(q));
+function showResult(text, ok){
+  const r = document.getElementById('result');
+  r.textContent = text;
+  r.className = ok ? 'result-ok' : 'result-err';
+  if(ok && navigator.vibrate) navigator.vibrate(180);
 }
 
-function drawReport(){
-  const data = filteredReport();
-  document.getElementById('count').textContent =
-    'عدد الطلاب: ' + data.length;
-  document.getElementById('list').innerHTML =
-    data.map((s,i) => `<div class="item"><b>${i+1}. ${s.name}</b>
-      <small>
-        الرقم الجامعي: ${s.uid}<br>
-        رقم الهاتف: ${s.phone || '-'}<br>
-        التخصص: ${s.department || '-'}<br>
-        ✅ حضر: ${s.attended} | ❌ غاب: ${s.absent} |
-        النسبة: ${s.percent}%
-      </small></div>`).join('') ||
-    "<p class='center'>ما في طلاب مسجلين لسه</p>";
-}
+function record(code){
+  if(code.trim() !== CODE)
+    return showResult('الكود ده ما صحيح أو بتاع يوم تاني', false);
 
-function downloadReport(){
-  const {from,to} = reportRange();
-  let csv = "\uFEFFالاسم,الرقم الجامعي,رقم الهاتف,التخصص," +
-            "حضر,غاب,محاضرات مفعلة,نسبة الحضور\n";
-  filteredReport().forEach(s => {
-    csv += `"${s.name}","${s.uid}","${s.phone || ''}",` +
-           `"${s.department || ''}",${s.attended},${s.absent},` +
-           `${s.lectures},${s.percent}%\n`;
+  const s = JSON.parse(localStorage.getItem('student'));
+  const queue = getQueue('pendingAttendance');
+  if(queue.some(x => x.uid === s.uid && x.day === todayKey)){
+    return showResult('حضورك محفوظ أصلاً وبيترفع في الخلفية ✓', true);
+  }
+  queue.push({
+    name:s.name, uid:s.uid, phone:s.phone,
+    department:s.department, day:todayKey,
+    time:new Date().toLocaleTimeString('ar-EG')
   });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download = `pulse26-report-${from}-to-${to}.csv`;
-  a.click();
+  setQueue('pendingAttendance', queue);
+  showResult(navigator.onLine
+    ? 'تم حفظ حضورك، بيترفع هسي في الخلفية ✓'
+    : 'تم حفظ حضورك في تلفونك، حيترفع أول ما الشبكة ترجع ✓', true);
+  syncPending();
 }
 
-loadSchedule();
-loadCancellations();
-loadSurprises();
-loadComplaints();
-checkTodaySession();
+async function startScan(){
+  const btn = document.getElementById('scanBtn');
+  try{
+    btn.disabled = true;
+    btn.textContent = 'الكاميرا شغالة، وجّهها للكود...';
+    scanner = new Html5Qrcode('reader');
+    await scanner.start({facingMode:'environment'},
+      {fps:10, qrbox:250},
+      async code => {
+        try{ await scanner.stop(); }catch(e){}
+        btn.disabled = false;
+        btn.textContent = 'فتح ماسح QR';
+        record(code);
+      }, () => {});
+  }catch(e){
+    btn.disabled = false;
+    btn.textContent = 'فتح ماسح QR';
+    showResult('ما قدرنا نفتح الكاميرا، اسمح ليها من المتصفح', false);
+  }
+}
+
+document.getElementById('file').onchange = async e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  try{
+    record(await new Html5Qrcode('fileReader').scanFile(f,false));
+  }catch(err){
+    showResult('ما قدرنا نقرأ الكود من الصورة', false);
+  }
+};
+
+showMain();
 </script>
 </body>
 </html>
