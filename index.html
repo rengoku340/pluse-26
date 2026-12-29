@@ -2,15 +2,21 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>نبض 26 | PULSE 26</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050f1f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
   *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif;
     -webkit-tap-highlight-color:transparent}
-  body{margin:0;background:#050f1f;color:#fff;padding:0 14px 96px}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:#050f1f;color:#fff;padding:0 14px 96px;
+    overscroll-behavior-y:none}
   .wrap{max-width:560px;margin:auto}
   .hero{margin:0 -14px 16px;border-radius:0 0 30px 30px;overflow:hidden;
     background:#0b1e38;box-shadow:0 12px 35px rgba(0,0,0,.35)}
@@ -26,15 +32,16 @@
     background:linear-gradient(145deg,#2196f3,#0d47a1);
     border:4px solid #0b1e38;display:flex;align-items:center;
     justify-content:center;font-size:42px;font-weight:bold;
-    overflow:hidden;cursor:pointer}
+    overflow:hidden;cursor:pointer;transition:transform .25s}
+  .avatar:active{transform:scale(.94)}
   .avatar img{width:100%;height:100%;object-fit:cover}
   .photo-hint{color:#90caf9;font-size:13px;margin:0}
   h1{font-size:25px;margin:6px 0 4px;line-height:1.5}
   .subtitle{color:#9db8d6;margin:0;font-size:14px}
   .page{display:none}
-  .page.active{display:block;animation:pageIn .28s ease}
-  @keyframes pageIn{from{opacity:0;transform:translateY(10px)}
-    to{opacity:1;transform:translateY(0)}}
+  .page.active{display:block;animation:pageIn .38s cubic-bezier(.22,1,.36,1)}
+  @keyframes pageIn{from{opacity:0;transform:translateX(-26px) scale(.99)}
+    to{opacity:1;transform:translateX(0) scale(1)}}
   .section-title{font-size:20px;font-weight:bold;margin:24px 0 12px;
     border-right:5px solid #29b6f6;padding-right:10px}
   .box{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
@@ -45,7 +52,9 @@
   .info-row span{color:#9db8d6}
   .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
   .stat{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
-    border-radius:17px;padding:16px 4px;text-align:center}
+    border-radius:17px;padding:16px 4px;text-align:center;
+    transition:transform .2s}
+  .stat:active{transform:scale(.95)}
   .stat .num{font-size:25px;font-weight:bold;margin-bottom:5px}
   .stat .label{color:#c6d7ec;font-size:12px;line-height:1.5}
   .green{color:#35e0a1}.red{color:#ff7b8a}.blue{color:#64b5f6}
@@ -69,8 +78,9 @@
     border-radius:15px;border:none;font-size:16px}
   input,select,textarea{background:#fff;color:#123;outline:none}
   button{background:linear-gradient(90deg,#1e88e5,#29b6f6);
-    color:#fff;font-weight:bold;cursor:pointer;transition:transform .12s}
-  button:active{transform:scale(.98)}
+    color:#fff;font-weight:bold;cursor:pointer;
+    transition:transform .18s,opacity .18s}
+  button:active{transform:scale(.96)}
   button:disabled{opacity:.55}
   .alt{background:#102a49;border:1px solid rgba(100,181,246,.35)}
   .danger{background:#3a1724;color:#ff8fa0;
@@ -81,7 +91,8 @@
   .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;
     margin-bottom:8px}
   .auth-tabs button{background:#102a49;
-    border:1px solid rgba(100,181,246,.35);color:#9db8d6}
+    border:1px solid rgba(100,181,246,.35);color:#9db8d6;
+    transition:all .25s}
   .auth-tabs button.active{
     background:linear-gradient(90deg,#1e88e5,#29b6f6);color:#fff}
   .remember{display:flex;align-items:center;gap:10px;
@@ -105,7 +116,10 @@
   .cancelled{background:rgba(255,193,7,.16);color:#ffd54f}
   .item{background:rgba(255,255,255,.055);
     border:1px solid rgba(255,255,255,.07);border-radius:16px;
-    padding:14px;margin:10px 0;line-height:1.8}
+    padding:14px;margin:10px 0;line-height:1.8;
+    animation:itemIn .35s cubic-bezier(.22,1,.36,1)}
+  @keyframes itemIn{from{opacity:0;transform:translateY(12px)}
+    to{opacity:1;transform:translateY(0)}}
   .item small{color:#bcd7f5;display:block}
   .day-card{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
     border-radius:20px;padding:16px;margin:12px 0}
@@ -122,21 +136,25 @@
     padding:9px 4px;line-height:1.6;font-weight:bold;color:#90caf9}
   .lecture-info{flex:1;line-height:1.7}
   .lecture-info small{color:#bcd7f5;display:block}
-  .subjects-grid,.types-grid{display:grid;
+  .subjects-grid,.types-grid,.menu-grid{display:grid;
     grid-template-columns:1fr 1fr;gap:12px}
-  .subject-card,.type-card{
+  .subject-card,.type-card,.menu-card{
     background:linear-gradient(145deg,#102a49,#0b1e38);
     border:1px solid rgba(100,181,246,.35);border-radius:19px;
-    padding:20px 13px;text-align:center;cursor:pointer;line-height:1.7}
-  .subject-card .icon,.type-card .icon{
+    padding:20px 13px;text-align:center;cursor:pointer;line-height:1.7;
+    transition:transform .2s,border-color .2s}
+  .subject-card:active,.type-card:active,.menu-card:active{
+    transform:scale(.94);border-color:#35e0a1}
+  .subject-card .icon,.type-card .icon,.menu-card .icon{
     font-size:34px;display:block;margin-bottom:7px}
-  .subject-card small,.type-card small{color:#90caf9;display:block}
+  .subject-card small,.type-card small,.menu-card small{
+    color:#90caf9;display:block}
   .back-btn{width:auto;padding:10px 18px;margin:0 0 12px}
   .friend-row{display:flex;align-items:center;gap:12px}
   .friend-avatar{width:52px;height:52px;border-radius:50%;flex:none;
     background:linear-gradient(145deg,#2196f3,#0d47a1);
     display:flex;align-items:center;justify-content:center;
-    font-size:22px;font-weight:bold;overflow:hidden}
+    font-size:22px;font-weight:bold;overflow:hidden;position:relative}
   .friend-avatar img{width:100%;height:100%;object-fit:cover}
   .friend-info{flex:1;line-height:1.6}
   .profile-card{border-radius:20px;overflow:hidden;margin-top:14px;
@@ -151,14 +169,41 @@
     display:flex;align-items:center;justify-content:center;
     font-size:36px;font-weight:bold}
   .profile-avatar img{width:100%;height:100%;object-fit:cover}
-  #chatBox{display:none;margin-top:14px}
-  #chatMessages{max-height:340px;overflow-y:auto;padding:6px 2px}
-  .msg{max-width:82%;padding:11px 14px;border-radius:17px;
-    margin:8px 0;line-height:1.7;clear:both}
-  .msg.me{background:#1565c0;float:left;border-bottom-left-radius:5px}
-  .msg.him{background:rgba(255,255,255,.12);float:right;
-    border-bottom-right-radius:5px}
-  .msg small{display:block;font-size:11px;color:#bcd7f5;margin-top:3px}
+  #chatScreen{display:none;position:fixed;inset:0;z-index:60;
+    background:#0b141a;flex-direction:column;
+    animation:chatIn .32s cubic-bezier(.22,1,.36,1)}
+  #chatScreen.open{display:flex}
+  @keyframes chatIn{from{transform:translateX(-100%)}
+    to{transform:translateX(0)}}
+  .chat-head{display:flex;align-items:center;gap:11px;
+    background:#1f2c34;padding:10px 12px;
+    padding-top:calc(10px + env(safe-area-inset-top))}
+  .chat-head button{width:auto;margin:0;padding:9px 13px;
+    background:none;font-size:20px}
+  .chat-head .friend-avatar{width:44px;height:44px;font-size:19px}
+  .chat-head-info{flex:1;line-height:1.45}
+  .chat-head-info small{color:#8696a0;display:block}
+  #chatMessages{flex:1;overflow-y:auto;padding:14px 12px;
+    background:#0b141a;scroll-behavior:smooth}
+  .msg{max-width:80%;padding:9px 12px 7px;border-radius:12px;
+    margin:5px 0;line-height:1.65;clear:both;position:relative;
+    animation:msgIn .25s cubic-bezier(.22,1,.36,1);word-break:break-word}
+  @keyframes msgIn{from{opacity:0;transform:translateY(10px) scale(.97)}
+    to{opacity:1;transform:translateY(0) scale(1)}}
+  .msg.me{background:#005c4b;float:left;border-top-left-radius:2px}
+  .msg.him{background:#1f2c34;float:right;border-top-right-radius:2px}
+  .msg small{display:block;font-size:11px;color:#aebac1;
+    text-align:left;margin-top:2px}
+  .msg .ticks{color:#53bdeb}
+  .chat-input-row{display:flex;gap:9px;align-items:center;
+    padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+    background:#0b141a}
+  .chat-input-row input{flex:1;margin:0;border-radius:999px;
+    background:#1f2c34;color:#fff;padding:14px 18px}
+  .chat-input-row input::placeholder{color:#8696a0}
+  .chat-input-row button{width:52px;height:52px;flex:none;margin:0;
+    border-radius:50%;font-size:21px;padding:0;
+    background:#00a884}
   #assistantAnswer{display:none;background:rgba(0,200,120,.1);
     border:1px solid rgba(0,200,120,.4);border-radius:15px;
     padding:14px;margin-top:10px;line-height:1.9}
@@ -167,13 +212,18 @@
     display:grid;grid-template-columns:repeat(5,1fr);
     padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
   .bottom-nav button{background:none;margin:0;padding:7px 2px;
-    font-size:13px;color:#9db8d6;border-radius:13px}
-  .bottom-nav button span{display:block;font-size:21px;margin-bottom:2px}
-  .bottom-nav button.active{background:rgba(33,150,243,.2);color:#fff}
+    font-size:13px;color:#9db8d6;border-radius:13px;
+    transition:all .28s cubic-bezier(.22,1,.36,1)}
+  .bottom-nav button span{display:block;font-size:21px;margin-bottom:2px;
+    transition:transform .28s}
+  .bottom-nav button.active{background:rgba(33,150,243,.2);color:#fff;
+    transform:translateY(-3px)}
+  .bottom-nav button.active span{transform:scale(1.18)}
   .footer{text-align:center;color:#7f9cbd;margin-top:24px;font-size:13px}
   #authMsg{text-align:center;font-weight:bold}
   #viewer{display:none;position:fixed;inset:0;z-index:50;
-    background:#050f1f;flex-direction:column}
+    background:#050f1f;flex-direction:column;
+    animation:chatIn .3s cubic-bezier(.22,1,.36,1)}
   #viewer.open{display:flex}
   .viewer-head{display:flex;align-items:center;gap:10px;
     padding:12px;background:#0b1e38;
@@ -363,13 +413,12 @@
           <p style="text-align:center">جاري التحميل...</p>
         </div>
         <button class="alt" onclick="loadFriends()">تحديث الأصدقاء</button>
-        <div id="chatBox">
-          <div class="section-title" id="chatTitle"
-            style="font-size:18px"></div>
-          <div id="chatMessages"></div>
-          <input id="chatInput" placeholder="اكتب رسالتك هنا">
-          <button class="green-btn" onclick="sendMessage()">إرسال</button>
-          <button class="alt" onclick="closeChat()">إقفال المحادثة</button>
+      </div>
+
+      <div class="section-title">🚫 المحظورين</div>
+      <div class="box">
+        <div id="blockedList">
+          <p style="text-align:center">ما حاظر أي زول</p>
         </div>
       </div>
     </div>
@@ -403,6 +452,15 @@
         <div id="filesList"></div>
       </div>
 
+      <div class="section-title">📥 كتبي المنزلة أوفلاين</div>
+      <div class="box">
+        <div id="offlineList">
+          <p style="text-align:center">
+            أي كتاب تنزلو بيتحفظ هنا ويفتح بدون نت</p>
+        </div>
+        <button class="alt" onclick="drawOffline()">تحديث القائمة</button>
+      </div>
+
       <div class="section-title">مساعد المواد</div>
       <div class="box">
         اسأل عن أي حاجة في المواد المرفوعة، وحأبحث ليك فيها وأجاوبك منها.
@@ -413,7 +471,32 @@
     </div>
 
     <div class="page" id="page-more">
-      <div class="section-title">تواصل مع الإدارة</div>
+      <div class="section-title">المزيد</div>
+      <div class="menu-grid">
+        <div class="menu-card" onclick="goSection('moreComplaint')">
+          <span class="icon">💬</span><b>تواصل مع الإدارة</b>
+          <small>شكوى أو مشكلة</small></div>
+        <div class="menu-card" onclick="goSection('moreAccount')">
+          <span class="icon">👆</span><b>البصمة والأمان</b>
+          <small>دخول سريع</small></div>
+        <div class="menu-card" onclick="installApp()">
+          <span class="icon">📱</span><b>تثبيت التطبيق</b>
+          <small>في الشاشة الرئيسية</small></div>
+        <div class="menu-card" onclick="openPage('library')">
+          <span class="icon">📥</span><b>كتبي أوفلاين</b>
+          <small>بدون نت</small></div>
+        <div class="menu-card"
+          onclick="loadStats();loadMaterials();loadFriends();syncPending();
+                   alert('اتحدثت البيانات ✅')">
+          <span class="icon">🔄</span><b>تحديث البيانات</b>
+          <small>كل حاجة جديدة</small></div>
+        <div class="menu-card" id="backToAdminCard" style="display:none"
+          onclick="backToAdmin()">
+          <span class="icon">👑</span><b>الرجوع للإدارة</b>
+          <small>لوحة الأدمن</small></div>
+      </div>
+
+      <div class="section-title" id="moreComplaint">💬 تواصل مع الإدارة</div>
       <div class="box">
         عندك مشكلة في الحضور أو شكوى؟ اكتبها هنا وحتوصل الإدارة باسمك ورقمك الجامعي.
         <textarea id="complaint" rows="4"
@@ -422,7 +505,7 @@
         <p id="complaintMsg" style="text-align:center;font-weight:bold"></p>
       </div>
 
-      <div class="section-title">الحساب والأمان</div>
+      <div class="section-title" id="moreAccount">👆 الحساب والأمان</div>
       <div class="box">
         <button class="green-btn" id="enableFingerprintBtn"
           onclick="enableFingerprint()">
@@ -430,11 +513,6 @@
         <button class="alt" id="disableFingerprintBtn"
           style="display:none" onclick="disableFingerprint()">
           إيقاف البصمة</button>
-        <button class="alt" id="backToAdminBtn" style="display:none"
-          onclick="backToAdmin()">الرجوع للإدارة</button>
-        <button class="alt"
-          onclick="loadStats();loadMaterials();loadFriends();syncPending()">
-          تحديث البيانات</button>
         <button class="danger" onclick="logout()">تسجيل الخروج</button>
       </div>
     </div>
@@ -456,6 +534,24 @@
     <span>☰</span>المزيد</button>
 </nav>
 
+<div id="chatScreen">
+  <div class="chat-head">
+    <button onclick="closeChat()">←</button>
+    <div class="friend-avatar" id="chatAvatar">؟</div>
+    <div class="chat-head-info">
+      <b id="chatTitle"></b>
+      <small id="chatStatus">متصل</small>
+    </div>
+    <button onclick="blockCurrentFriend()" title="حظر">🚫</button>
+  </div>
+  <div id="chatMessages"></div>
+  <div class="chat-input-row">
+    <input id="chatInput" placeholder="اكتب رسالة"
+      onkeydown="if(event.key==='Enter')sendMessage()">
+    <button onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
 <div id="viewer">
   <div class="viewer-head">
     <b id="viewerTitle"></b>
@@ -463,7 +559,8 @@
   </div>
   <iframe id="viewerFrame" allowfullscreen></iframe>
   <div class="viewer-foot">
-    <button class="green-btn" onclick="downloadCurrent()">تنزيل الملف</button>
+    <button class="green-btn" onclick="downloadCurrent()">
+      تنزيل وحفظ أوفلاين</button>
     <button class="alt" onclick="closeViewer()">رجوع للمكتبة</button>
   </div>
 </div>
@@ -471,6 +568,24 @@
 <div id="fileReader" style="display:none"></div>
 
 <script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+});
+async function installApp(){
+  if(installPrompt){
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+  }else{
+    alert('من قائمة المتصفح ⋮ اختار: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية');
+  }
+}
+
 const todayKey = new Date().toLocaleDateString('en-CA');
 const CODE = "PULSE26-BAHRI-" + todayKey;
 const SUPER_ADMIN_UID = "1102569726";
@@ -498,10 +613,13 @@ const db = firebase.firestore();
 db.enablePersistence({synchronizeTabs:true}).catch(e => console.error(e));
 
 let scanner = null, syncing = false;
-let materials = [], homeworks = [];
+let materials = [], homeworks = [], blocked = [];
 let currentMaterial = null, chatFriend = null, chatTimer = null;
 let librarySubject = null, searchedFriend = null, presenceTimer = null;
 
+function goSection(id){
+  document.getElementById(id).scrollIntoView({behavior:'smooth'});
+}
 function showAuth(which){
   document.getElementById('registerForm').style.display =
     which === 'register' ? 'block' : 'none';
@@ -516,7 +634,6 @@ function showAuth(which){
     localStorage.getItem('fingerprintCredential') &&
     localStorage.getItem('student') ? 'block' : 'none';
 }
-
 function openPage(name){
   document.querySelectorAll('.page')
     .forEach(p => p.classList.remove('active'));
@@ -525,11 +642,11 @@ function openPage(name){
   document.getElementById('page-' + name).classList.add('active');
   document.getElementById('tab-' + name).classList.add('active');
   window.scrollTo({top:0, behavior:'smooth'});
+  if(navigator.vibrate) navigator.vibrate(12);
   if(name === 'friends') loadFriends();
-  if(name === 'library') loadMaterials();
+  if(name === 'library'){ loadMaterials(); drawOffline(); }
   if(name === 'home' || name === 'attendance') loadStats();
 }
-
 function me(){
   try{
     return JSON.parse(
@@ -577,7 +694,6 @@ function updateSyncStatus(){
     box.style.display = 'none';
   }
 }
-
 async function hashPassword(password){
   const data = new TextEncoder().encode('PULSE26-' + password);
   const hash = await crypto.subtle.digest('SHA-256', data);
@@ -606,10 +722,8 @@ async function saveStudent(){
   const department = document.getElementById('department').value;
   const password = document.getElementById('password').value;
   const password2 = document.getElementById('password2').value;
-  const remember =
-    document.getElementById('rememberRegister').checked;
+  const remember = document.getElementById('rememberRegister').checked;
   const btn = document.getElementById('registerBtn');
-
   if(!name || !uid || !department)
     return authMessage('املأ الاسم والرقم الجامعي والتخصص');
   if(!/^\d{10}$/.test(phone))
@@ -618,7 +732,6 @@ async function saveStudent(){
     return authMessage('كلمة السر لازم تكون 4 حروف أو أرقام على الأقل');
   if(password !== password2)
     return authMessage('كلمتي السر ما متطابقات');
-
   btn.disabled = true;
   authMessage('جاري التأكد من الرقم الجامعي...', true);
   const passwordHash = await hashPassword(password);
@@ -628,7 +741,6 @@ async function saveStudent(){
       db.collection('students').doc(uid).get(), 8000);
     if(doc.exists) existing = doc.data();
   }catch(e){ existing = null; }
-
   if(existing && existing.phone && existing.phone !== phone){
     btn.disabled = false;
     return authMessage(
@@ -640,7 +752,6 @@ async function saveStudent(){
     return authMessage(
       'إنت مسجل قبل كده، ادخل من تسجيل دخول بكلمة سرك');
   }
-
   const student = {
     name, uid, phone, email, department,
     photo:existing ? (existing.photo || '') : '',
@@ -753,7 +864,7 @@ function updateFingerprintButtons(){
     enabled ? 'none' : 'block';
   document.getElementById('disableFingerprintBtn').style.display =
     enabled ? 'block' : 'none';
-  document.getElementById('backToAdminBtn').style.display =
+  document.getElementById('backToAdminCard').style.display =
     sessionStorage.getItem('enterAsStudent') ? 'block' : 'none';
 }
 async function unlockWithFingerprint(){
@@ -818,7 +929,6 @@ async function syncPending(){
       }
       localStorage.removeItem('pendingStudent');
     }
-
     const attendanceQueue = getQueue('pendingAttendance');
     const remainingAttendance = [];
     for(const item of attendanceQueue){
@@ -955,7 +1065,6 @@ async function checkAdminRedirect(s){
   }catch(e){}
   return false;
 }
-
 async function showMain(){
   const s = me();
   if(!s) return;
@@ -976,12 +1085,12 @@ async function showMain(){
   loadStats();
   loadMaterials();
   loadFriends();
+  drawOffline();
   syncPending();
   sendPresence();
   clearInterval(presenceTimer);
   presenceTimer = setInterval(sendPresence, 45000);
 }
-
 function logout(){
   const s = me();
   if(s){
@@ -1017,6 +1126,11 @@ async function searchFriend(){
     msg.textContent = 'ده رقمك إنت 😄';
     return;
   }
+  if(blocked.some(b => b.uid === uid)){
+    msg.style.color = '#ff8fa0';
+    msg.textContent = 'إنت حاظر الزول ده، فك الحظر من تحت أولاً';
+    return;
+  }
   msg.style.color = '#fff';
   msg.textContent = 'جاري البحث...';
   try{
@@ -1045,6 +1159,10 @@ async function searchFriend(){
           </small>
           <button class="green-btn" onclick="sendFriendRequest()">
             إضافة صديق</button>
+          <button class="danger"
+            onclick="blockPerson('${searchedFriend.uid}',
+              '${searchedFriend.name.replace(/'/g,'')}')">
+            حظر</button>
         </div>
       </div>`;
   }catch(e){
@@ -1094,16 +1212,46 @@ async function answerRequest(id, status){
     .set({status}, {merge:true});
   loadFriends();
 }
+async function blockPerson(uid, name){
+  if(!confirm('تحظر ' + name + '؟ ما حيقدر يرسل ليك تاني')) return;
+  const s = me();
+  try{
+    await db.collection('blocked')
+      .doc(s.uid + '_' + uid).set({
+        ownerUid:s.uid, uid, name, day:todayKey
+      });
+    alert('اتحظر ' + name + ' 🚫');
+    closeChat();
+    loadFriends();
+  }catch(e){
+    alert('ما اتحظر، الشبكة ضعيفة');
+  }
+}
+function blockCurrentFriend(){
+  if(chatFriend) blockPerson(chatFriend.uid, chatFriend.name);
+}
+async function unblockPerson(uid, name){
+  const s = me();
+  await db.collection('blocked').doc(s.uid + '_' + uid).delete();
+  alert('اتفك حظر ' + name + ' ✅');
+  loadFriends();
+}
 async function loadFriends(){
   const s = me();
   if(!s) return;
   try{
-    const [incomingSnap, outgoingSnap] = await Promise.all([
-      db.collection('friendRequests').where('toUid','==',s.uid).get(),
-      db.collection('friendRequests').where('fromUid','==',s.uid).get()
-    ]);
-    const incoming = incomingSnap.docs.map(d => ({id:d.id, ...d.data()}));
-    const outgoing = outgoingSnap.docs.map(d => ({id:d.id, ...d.data()}));
+    const [incomingSnap, outgoingSnap, blockedSnap] =
+      await Promise.all([
+        db.collection('friendRequests').where('toUid','==',s.uid).get(),
+        db.collection('friendRequests').where('fromUid','==',s.uid).get(),
+        db.collection('blocked').where('ownerUid','==',s.uid).get()
+      ]);
+    blocked = blockedSnap.docs.map(d => d.data());
+    const blockedIds = blocked.map(b => b.uid);
+    const incoming = incomingSnap.docs.map(d => ({id:d.id, ...d.data()}))
+      .filter(r => !blockedIds.includes(r.fromUid));
+    const outgoing = outgoingSnap.docs.map(d => ({id:d.id, ...d.data()}))
+      .filter(r => !blockedIds.includes(r.toUid));
     const pending = incoming.filter(r => r.status === 'pending');
     document.getElementById('incomingRequests').innerHTML =
       pending.length
@@ -1141,10 +1289,24 @@ async function loadFriends(){
           <div class="friend-info"><b>${f.name}</b><br>
             <small>${f.uid}</small></div>
           <button class="small-btn"
-            onclick="openChat('${f.uid}','${f.name.replace(/'/g,'')}')">
-            مراسلة</button>
+            onclick="openChat('${f.uid}','${f.name.replace(/'/g,'')}',
+              '${f.photo || ''}')">مراسلة</button>
+          <button class="danger small-btn"
+            onclick="blockPerson('${f.uid}','${f.name.replace(/'/g,'')}')">
+            حظر</button>
         </div></div>`).join('')
       : "<p style='text-align:center'>ما عندك أصدقاء لسه</p>";
+
+    document.getElementById('blockedList').innerHTML = blocked.length
+      ? blocked.map(b => `<div class="item"><div class="friend-row">
+          <div class="friend-avatar">🚫</div>
+          <div class="friend-info"><b>${b.name}</b><br>
+            <small>${b.uid}</small></div>
+          <button class="small-btn"
+            onclick="unblockPerson('${b.uid}','${b.name.replace(/'/g,'')}')">
+            فك الحظر</button>
+        </div></div>`).join('')
+      : "<p style='text-align:center'>ما حاظر أي زول</p>";
   }catch(e){
     document.getElementById('friendsList').innerHTML =
       "<p style='text-align:center'>ما قدرنا نحمل الأصدقاء</p>";
@@ -1153,22 +1315,35 @@ async function loadFriends(){
 function chatIdWith(uid){
   return [me().uid, uid].sort().join('_');
 }
-function openChat(uid, name){
-  chatFriend = {uid, name};
-  document.getElementById('chatBox').style.display = 'block';
-  document.getElementById('chatTitle').textContent =
-    'محادثة مع ' + name;
-  loadMessages();
+async function openChat(uid, name, photo){
+  chatFriend = {uid, name, photo};
+  document.getElementById('chatScreen').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('chatTitle').textContent = name;
+  document.getElementById('chatAvatar').innerHTML = photo
+    ? `<img src="${photo}" alt="">` : name.trim().charAt(0);
+  document.getElementById('chatStatus').textContent = 'جاري التحقق...';
+  try{
+    const doc = await db.collection('presence').doc(uid).get();
+    const lastSeen = doc.exists ? (doc.data().lastSeen || 0) : 0;
+    document.getElementById('chatStatus').textContent =
+      Date.now() - lastSeen < 120000
+        ? 'متصل الآن 🟢'
+        : 'غير متصل حالياً';
+  }catch(e){
+    document.getElementById('chatStatus').textContent = '';
+  }
+  loadMessages(true);
   clearInterval(chatTimer);
-  chatTimer = setInterval(loadMessages, 6000);
-  document.getElementById('chatBox').scrollIntoView({behavior:'smooth'});
+  chatTimer = setInterval(() => loadMessages(false), 4000);
 }
 function closeChat(){
   chatFriend = null;
   clearInterval(chatTimer);
-  document.getElementById('chatBox').style.display = 'none';
+  document.getElementById('chatScreen').classList.remove('open');
+  document.body.style.overflow = '';
 }
-async function loadMessages(){
+async function loadMessages(scroll){
   if(!chatFriend) return;
   try{
     const snap = await db.collection('messages')
@@ -1177,18 +1352,27 @@ async function loadMessages(){
       .sort((a,b) => ((a.day || '') + (a.time || ''))
         .localeCompare((b.day || '') + (b.time || '')));
     const box = document.getElementById('chatMessages');
+    const wasNearBottom =
+      box.scrollHeight - box.scrollTop - box.clientHeight < 140;
     box.innerHTML = list.length
       ? list.map(m =>
           `<div class="msg ${m.fromUid === me().uid ? 'me' : 'him'}">
-             ${m.text}<small>${m.time || ''}</small></div>`).join('')
-      : "<p style='text-align:center'>ابدأ المحادثة بأول رسالة 👋</p>";
-    box.scrollTop = box.scrollHeight;
+             ${m.text}
+             <small>${m.time || ''}` +
+             (m.fromUid === me().uid
+               ? ' <span class="ticks">✓✓</span>' : '') +
+             `</small></div>`).join('')
+      : "<p style='text-align:center;color:#8696a0'>" +
+        "ابدأ المحادثة بأول رسالة 👋</p>";
+    if(scroll || wasNearBottom) box.scrollTop = box.scrollHeight;
   }catch(e){}
 }
 async function sendMessage(){
   const input = document.getElementById('chatInput');
   const text = input.value.trim();
   if(!text || !chatFriend) return;
+  if(blocked.some(b => b.uid === chatFriend.uid))
+    return alert('إنت حاظر الزول ده');
   const s = me();
   input.value = '';
   try{
@@ -1196,10 +1380,11 @@ async function sendMessage(){
       chatId:chatIdWith(chatFriend.uid),
       fromUid:s.uid, fromName:s.name,
       toUid:chatFriend.uid, text, day:todayKey,
-      time:new Date().toLocaleTimeString('ar-EG'),
+      time:new Date().toLocaleTimeString('ar-EG',
+        {hour:'numeric', minute:'2-digit'}),
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
-    loadMessages();
+    loadMessages(true);
   }catch(e){
     input.value = text;
     alert('الرسالة ما اترسلت، الشبكة ضعيفة');
@@ -1230,6 +1415,91 @@ function sendComplaint(){
   syncPending();
 }
 
+function openOfflineDb(){
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('pulse26-files', 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('files', {keyPath:'id'});
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function saveOfflineFile(material, blob){
+  const dbi = await openOfflineDb();
+  return new Promise((resolve, reject) => {
+    const tx = dbi.transaction('files', 'readwrite');
+    tx.objectStore('files').put({
+      id:material.fileId || material.id || material.title,
+      title:material.title,
+      subject:material.subject || '',
+      type:material.type || 'واجب',
+      fileName:material.fileName || material.title,
+      blob, savedAt:Date.now()
+    });
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function listOfflineFiles(){
+  try{
+    const dbi = await openOfflineDb();
+    return await new Promise((resolve, reject) => {
+      const request = dbi.transaction('files')
+        .objectStore('files').getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+  }catch(e){ return []; }
+}
+async function drawOffline(){
+  const files = await listOfflineFiles();
+  const box = document.getElementById('offlineList');
+  if(!box) return;
+  box.innerHTML = files.length
+    ? files.sort((a,b) => b.savedAt - a.savedAt).map(f =>
+        `<div class="item">
+          <b>📥 ${f.title}</b>
+          <small>${f.subject} • ${f.type} • ` +
+          `${(f.blob.size / 1024 / 1024).toFixed(1)} ميجا</small>
+          <div class="actions">
+            <button onclick="openOfflineFile('${f.id}')">
+              فتح أوفلاين</button>
+            <button class="danger"
+              onclick="deleteOfflineFile('${f.id}')">حذف من الجهاز</button>
+          </div>
+        </div>`).join('')
+    : "<p style='text-align:center'>" +
+      "أي كتاب تنزلو بيتحفظ هنا ويفتح بدون نت</p>";
+}
+async function openOfflineFile(id){
+  const files = await listOfflineFiles();
+  const file = files.find(f => f.id === id);
+  if(!file) return alert('الملف ما لقيناهو في الجهاز');
+  currentMaterial = {
+    title:file.title, subject:file.subject,
+    url:URL.createObjectURL(file.blob),
+    downloadUrl:URL.createObjectURL(file.blob),
+    fileName:file.fileName
+  };
+  document.getElementById('viewerTitle').textContent =
+    (file.subject ? file.subject + ' - ' : '') + file.title;
+  document.getElementById('viewerFrame').src = currentMaterial.url;
+  document.getElementById('viewer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+async function deleteOfflineFile(id){
+  if(!confirm('تحذف الملف من جهازك؟')) return;
+  const dbi = await openOfflineDb();
+  await new Promise(resolve => {
+    const tx = dbi.transaction('files', 'readwrite');
+    tx.objectStore('files').delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = resolve;
+  });
+  drawOffline();
+}
+
 async function loadMaterials(){
   try{
     const [materialsSnap, homeworkSnap] = await Promise.all([
@@ -1240,13 +1510,19 @@ async function loadMaterials(){
     homeworks = homeworkSnap.docs.map(d => ({id:d.id, ...d.data()}))
       .sort((a,b) => ((b.day || '') + (b.time || ''))
         .localeCompare((a.day || '') + (a.time || '')));
-    drawMaterials();
-    drawHomeworks();
-    drawAssignmentAlert();
+    localStorage.setItem('cachedMaterials',
+      JSON.stringify(materials));
+    localStorage.setItem('cachedHomework',
+      JSON.stringify(homeworks));
   }catch(e){
-    document.getElementById('subjectsGrid').innerHTML =
-      "<p style='text-align:center'>ما قدرنا نحمل المكتبة</p>";
+    materials = JSON.parse(
+      localStorage.getItem('cachedMaterials') || '[]');
+    homeworks = JSON.parse(
+      localStorage.getItem('cachedHomework') || '[]');
   }
+  drawMaterials();
+  drawHomeworks();
+  drawAssignmentAlert();
 }
 function drawAssignmentAlert(){
   const box = document.getElementById('assignmentAlert');
@@ -1270,7 +1546,7 @@ function homeworkHtml(h, index){
     ${h.url ? `<div class="actions">
       <button onclick="openHomework(${index})">فتح الواجب</button>
       <button class="green-btn"
-        onclick="downloadHomework(${index})">تنزيل</button>
+        onclick="downloadHomework(${index})">تنزيل وحفظ</button>
     </div>` : ''}
   </div>`;
 }
@@ -1286,9 +1562,9 @@ function materialFileHtml(m){
     <small>${m.subject} • ${m.type}` +
     (m.description ? '<br>' + m.description : '') + `</small>
     <div class="actions">
-      <button onclick="openMaterial(${index})">قراءة داخل الموقع</button>
+      <button onclick="openMaterial(${index})">قراءة داخل التطبيق</button>
       <button class="green-btn"
-        onclick="downloadMaterial(${index})">تنزيل مباشر</button>
+        onclick="downloadMaterial(${index})">تنزيل وحفظ أوفلاين</button>
     </div>
   </div>`;
 }
@@ -1397,11 +1673,16 @@ async function downloadFile(material){
     const response = await fetch(url);
     if(!response.ok) throw new Error('download failed');
     const blob = await response.blob();
+    try{
+      await saveOfflineFile(material, blob);
+      drawOffline();
+    }catch(e){}
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    alert('اتنزل واتحفظ جوة التطبيق، حيفتح أوفلاين ✅');
   }catch(e){
     const a = document.createElement('a');
     a.href = url;
@@ -1458,7 +1739,7 @@ function askAssistant(){
   }
   box.innerHTML = answer.replace(/\n/g,'<br>') +
     `<button onclick="openMaterial(${materials.indexOf(best)})">
-       قراءة الملف داخل الموقع</button>`;
+       قراءة الملف داخل التطبيق</button>`;
 }
 
 function lectureRowHtml(x){
