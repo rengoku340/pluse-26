@@ -38,9 +38,9 @@
   .chip{background:#12365f;border:1px solid rgba(100,181,246,.45);
     padding:9px 15px;border-radius:999px}
   .chip.today{background:#1565c0;font-weight:bold}
-  input,textarea,button{width:100%;padding:15px;margin:8px 0;
+  input,select,textarea,button{width:100%;padding:15px;margin:8px 0;
     border-radius:15px;border:none;font-size:16px}
-  input,textarea{background:#fff;color:#123;outline:none}
+  input,select,textarea{background:#fff;color:#123;outline:none}
   button{background:linear-gradient(90deg,#1e88e5,#29b6f6);
     color:#fff;font-weight:bold;cursor:pointer}
   button:disabled{opacity:.55}
@@ -76,6 +76,15 @@
     <p class="subtitle">سجل بياناتك مرة واحدة للدخول</p>
     <input id="name" placeholder="الاسم الكامل">
     <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric">
+    <input id="phone" placeholder="رقم الهاتف" inputmode="tel">
+    <select id="department">
+      <option value="">اختر القسم</option>
+      <option>علوم الحاسوب</option>
+      <option>نظم المعلومات</option>
+      <option>تقنية المعلومات</option>
+      <option>هندسة البرمجيات</option>
+      <option>أخرى</option>
+    </select>
     <button onclick="saveStudent()">حفظ والدخول</button>
   </div>
 
@@ -87,7 +96,8 @@
     <div class="alert" id="surpriseAlert"></div>
 
     <div class="info-row"><span>رقم الطالب</span><b id="studentUid"></b></div>
-    <div class="info-row"><span>القسم</span><b>علوم الحاسوب</b></div>
+    <div class="info-row"><span>رقم الهاتف</span><b id="studentPhone"></b></div>
+    <div class="info-row"><span>القسم</span><b id="studentDepartment"></b></div>
     <div class="info-row"><span>المستوى</span><b>المستوى الأول</b></div>
 
     <div class="section-title">إحصائيات الحضور</div>
@@ -173,13 +183,18 @@ let scanner = null, busy = false;
 function saveStudent(){
   const name = document.getElementById('name').value.trim();
   const uid = document.getElementById('uid').value.trim();
-  if(!name || !uid) return alert('اكتب الاسم والرقم الجامعي');
+  const phone = document.getElementById('phone').value.trim();
+  const department = document.getElementById('department').value;
 
-  localStorage.setItem('student', JSON.stringify({name,uid}));
+  if(!name || !uid || !phone || !department)
+    return alert('املأ الاسم والرقم الجامعي ورقم الهاتف والقسم');
+
+  const student = {name, uid, phone, department};
+  localStorage.setItem('student', JSON.stringify(student));
   showMain();
 
   db.collection('students').doc(uid).set({
-    name, uid,
+    ...student,
     updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   }, {merge:true}).catch(e => console.error(e));
 }
@@ -187,10 +202,17 @@ function saveStudent(){
 function showMain(){
   const s = JSON.parse(localStorage.getItem('student') || 'null');
   if(!s) return;
+  if(!s.phone || !s.department){
+    document.getElementById('name').value = s.name || '';
+    document.getElementById('uid').value = s.uid || '';
+    return;
+  }
   document.getElementById('register').style.display = 'none';
   document.getElementById('main').style.display = 'block';
   document.getElementById('studentName').textContent = s.name;
   document.getElementById('studentUid').textContent = s.uid;
+  document.getElementById('studentPhone').textContent = s.phone;
+  document.getElementById('studentDepartment').textContent = s.department;
   loadStats();
 }
 
@@ -212,7 +234,8 @@ async function sendComplaint(){
   msg.style.color = '#fff';
   try{
     await db.collection('complaints').add({
-      name:s.name, uid:s.uid, message:text, status:'جديدة',
+      name:s.name, uid:s.uid, phone:s.phone,
+      department:s.department, message:text, status:'جديدة',
       day:todayKey,
       time:new Date().toLocaleTimeString('ar-EG'),
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
@@ -234,17 +257,19 @@ async function loadStats(){
     const data = settings.exists ? settings.data() : {};
     const lectures = data.lectures ||
       (data.days || []).map(day => ({day, from:'', to:''}));
-    const days = lectures.map(x => x.day);
-    const start = data.startDate || '';
 
     const cancelledSnap = await db.collection('cancelledLectures').get();
     const cancelled = cancelledSnap.docs.map(d => d.id);
+
+    const sessionsSnap = await db.collection('sessions').get();
+    const sessionDays = sessionsSnap.docs.map(d => d.id)
+      .filter(day => day <= todayKey && !cancelled.includes(day))
+      .sort();
 
     const surpriseSnap = await db.collection('surpriseLectures').get();
     const surprises = surpriseSnap.docs.map(d => d.data())
       .filter(x => x.day >= todayKey)
       .sort((a,b) => a.day.localeCompare(b.day));
-    const surpriseDays = surpriseSnap.docs.map(d => d.id);
 
     const alertBox = document.getElementById('surpriseAlert');
     if(surprises.length){
@@ -252,163 +277,4 @@ async function loadStats(){
       alertBox.style.display = 'block';
       alertBox.textContent =
         '⚡ تنبيه محاضرة مفاجئة: يوم ' + x.day +
-        ' الساعة ' + x.time +
-        (x.note ? ' • ' + x.note : '');
-    }else{
-      alertBox.style.display = 'none';
-    }
-
-    const attSnap = await db.collection('attendance')
-      .where('uid','==',s.uid).get();
-    const attendance = {};
-    attSnap.docs.forEach(d => attendance[d.data().day] = d.data());
-
-    const today = new Date(); today.setHours(0,0,0,0);
-    let attended = 0, absent = 0;
-    const history = [];
-
-    if(start){
-      const d = new Date(start + 'T00:00:00');
-      while(d <= today){
-        const key = d.toLocaleDateString('en-CA');
-        if(days.includes(d.getDay()) || surpriseDays.includes(key)){
-          let status, cls;
-          if(cancelled.includes(key)){
-            status = 'ملغية'; cls = 'cancelled';
-          }else if(attendance[key]){
-            status = 'حاضر'; cls = 'present'; attended++;
-          }else if(d < today){
-            status = 'غائب'; cls = 'absent'; absent++;
-          }else{
-            status = 'اليوم'; cls = 'cancelled';
-          }
-          history.unshift({day:DAY_NAMES[d.getDay()], key, status, cls});
-        }
-        d.setDate(d.getDate() + 1);
-      }
-    }
-
-    const total = attended + absent;
-    document.getElementById('attendedNum').textContent = attended;
-    document.getElementById('absentNum').textContent = absent;
-    document.getElementById('totalNum').textContent = total;
-    document.getElementById('percentNum').textContent =
-      (total ? Math.round(attended * 100 / total) : 0) + '%';
-
-    document.getElementById('schedule').innerHTML = lectures.length
-      ? lectures.map(x =>
-          `<span class="chip ${x.day === today.getDay() ? 'today' : ''}">
-             ${DAY_NAMES[x.day]} ${x.from} - ${x.to}</span>`).join('')
-      : 'لسه ما اتحدد الجدول من الإدارة';
-
-    const statusBox = document.getElementById('todayStatus');
-    if(cancelled.includes(todayKey)){
-      statusBox.textContent = 'حالة حضور اليوم: محاضرة الليلة ملغية ⛔';
-    }else if(attendance[todayKey]){
-      statusBox.textContent =
-        'حالة حضور اليوم: تم تسجيل حضورك اليوم • الساعة ' +
-        (attendance[todayKey].time || '');
-    }else if(days.includes(today.getDay()) ||
-             surpriseDays.includes(todayKey)){
-      statusBox.textContent = 'حالة حضور اليوم: لسه ما سجلت حضورك';
-    }else{
-      statusBox.textContent = 'حالة حضور اليوم: الليلة ما في محاضرة';
-    }
-
-    document.getElementById('history').innerHTML = history.length
-      ? history.map(h =>
-          `<tr><td>${h.day}</td><td>${h.key}</td>
-           <td><span class="badge ${h.cls}">${h.status}</span></td></tr>`
-        ).join('')
-      : '<tr><td colspan="3">ما في سجل لسه</td></tr>';
-
-  }catch(e){
-    console.error(e);
-    document.getElementById('todayStatus').textContent =
-      'الشبكة ضعيفة، اضغط تحديث البيانات بعد شوية';
-  }
-}
-
-function showResult(text, ok){
-  const r = document.getElementById('result');
-  r.textContent = text;
-  r.className = ok ? 'result-ok' : 'result-err';
-  if(ok && navigator.vibrate) navigator.vibrate(180);
-}
-
-async function record(code){
-  if(busy) return;
-  if(code.trim() !== CODE)
-    return showResult('الكود ده ما صحيح أو بتاع يوم تاني', false);
-
-  const settings = await db.collection('settings').doc('schedule').get();
-  const days = settings.exists ? (settings.data().days || []) : [0,1,2,3,4];
-
-  const cancelled = await db.collection('cancelledLectures').doc(todayKey).get();
-  if(cancelled.exists) return showResult('محاضرة الليلة ملغية ⛔', false);
-
-  const surprise = await db.collection('surpriseLectures').doc(todayKey).get();
-  if(!days.includes(new Date().getDay()) && !surprise.exists)
-    return showResult('الليلة ما في محاضرة، الحضور مقفول', false);
-
-  busy = true;
-  showResult('جاري تسجيل حضورك...', true);
-
-  const s = JSON.parse(localStorage.getItem('student'));
-  const ref = db.collection('attendance').doc(s.uid + '_' + todayKey);
-
-  try{
-    const old = await ref.get();
-    if(old.exists){
-      showResult('تم تسجيل حضورك اليوم أصلاً ✓', true);
-    }else{
-      await ref.set({
-        name:s.name, uid:s.uid, day:todayKey,
-        time:new Date().toLocaleTimeString('ar-EG'),
-        createdAt:firebase.firestore.FieldValue.serverTimestamp()
-      });
-      showResult('تم تسجيل حضور اليوم بنجاح ✓', true);
-    }
-    loadStats();
-  }catch(e){
-    console.error(e);
-    showResult('حصلت مشكلة في الاتصال، حاول تاني', false);
-  }
-  busy = false;
-}
-
-async function startScan(){
-  const btn = document.getElementById('scanBtn');
-  try{
-    btn.disabled = true;
-    btn.textContent = 'الكاميرا شغالة، وجّهها للكود...';
-    scanner = new Html5Qrcode('reader');
-    await scanner.start({facingMode:'environment'},
-      {fps:10, qrbox:250},
-      async code => {
-        try{ await scanner.stop(); }catch(e){}
-        btn.disabled = false;
-        btn.textContent = 'فتح ماسح QR';
-        record(code);
-      }, () => {});
-  }catch(e){
-    btn.disabled = false;
-    btn.textContent = 'فتح ماسح QR';
-    showResult('ما قدرنا نفتح الكاميرا، اسمح ليها من المتصفح', false);
-  }
-}
-
-document.getElementById('file').onchange = async e => {
-  const f = e.target.files[0];
-  if(!f) return;
-  try{
-    record(await new Html5Qrcode('fileReader').scanFile(f,false));
-  }catch(err){
-    showResult('ما قدرنا نقرأ الكود من الصورة', false);
-  }
-};
-
-showMain();
-</script>
-</body>
-</html>
+        ' الساعة ' + x
