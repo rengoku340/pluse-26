@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PULSE 26</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body{font-family:sans-serif;background:#0a1628;color:#fff;margin:0;padding:20px;text-align:center}
+input,button{width:100%;padding:14px;margin:8px 0;border-radius:12px;border:none;font-size:16px;box-sizing:border-box}
+button{background:#1e88e5;color:#fff;font-weight:bold}
+.alt{background:#263238}
+#reader{border-radius:16px;overflow:hidden;margin:10px 0}
+.ok{color:#4caf50;font-size:20px;font-weight:bold}
+</style>
+</head>
+<body>
+<h2>PULSE 26</h2>
+<div id="register">
+  <input id="name" placeholder="الاسم الكامل">
+  <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric">
+  <button onclick="saveStudent()">حفظ والدخول</button>
+</div>
+<div id="main" style="display:none">
+  <p id="hello"></p>
+  <div id="reader"></div>
+  <button onclick="startScan()">فتح الكاميرا ومسح الكود</button>
+  <button class="alt" onclick="document.getElementById('file').click()">رفع صورة الكود من المعرض</button>
+  <input type="file" id="file" accept="image/*" hidden>
+  <p id="result"></p>
+</div>
+<script>
+const CODE = "PULSE26-BAHRI";
+let scanner;
+function saveStudent(){
+  const name=document.getElementById('name').value.trim();
+  const uid=document.getElementById('uid').value.trim();
+  if(!name||!uid) return alert('اكتب الاسم والرقم الجامعي');
+  localStorage.setItem('student',JSON.stringify({name,uid}));
+  showMain();
+}
+function showMain(){
+  const s=JSON.parse(localStorage.getItem('student'));
+  if(!s) return;
+  document.getElementById('register').style.display='none';
+  document.getElementById('main').style.display='block';
+  document.getElementById('hello').textContent='أهلاً '+s.name;
+}
+function record(code){
+  const r=document.getElementById('result');
+  if(code.trim()!==CODE){ r.textContent='الكود ده ما صحيح'; return; }
+  const s=JSON.parse(localStorage.getItem('student'));
+  const today=new Date().toDateString();
+  let list=JSON.parse(localStorage.getItem('attendance')||'[]');
+  if(list.some(a=>a.uid===s.uid&&a.day===today)){
+    r.textContent='انت مسجل حضورك اليوم أصلاً'; return;
+  }
+  list.push({...s,day:today,time:new Date().toLocaleTimeString()});
+  localStorage.setItem('attendance',JSON.stringify(list));
+  r.innerHTML='<span class="ok">تم تسجيل حضورك ✓</span>';
+}
+async function startScan(){
+  scanner=new Html5Qrcode('reader');
+  await scanner.start({facingMode:'environment'},{fps:10,qrbox:250},
+    async code=>{ await scanner.stop(); record(code); },()=>{});
+}
+document.getElementById('file').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ record(await new Html5Qrcode('reader').scanFile(f,false)); }
+  catch{ document.getElementById('result').textContent='ما قدرنا نقرأ الكود من الصورة'; }
+};
+showMain();
+</script>
+</body>
+</html>
