@@ -430,6 +430,8 @@
         <button class="alt" id="disableFingerprintBtn"
           style="display:none" onclick="disableFingerprint()">
           إيقاف البصمة</button>
+        <button class="alt" id="backToAdminBtn" style="display:none"
+          onclick="backToAdmin()">الرجوع للإدارة</button>
         <button class="alt"
           onclick="loadStats();loadMaterials();loadFriends();syncPending()">
           تحديث البيانات</button>
@@ -471,6 +473,7 @@
 <script>
 const todayKey = new Date().toLocaleDateString('en-CA');
 const CODE = "PULSE26-BAHRI-" + todayKey;
+const SUPER_ADMIN_UID = "1102569726";
 const DAY_NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 const SUBJECTS = [
   "مهارات اللغة الإنجليزية 1","مهارات الدراسة الجامعية",
@@ -528,9 +531,15 @@ function openPage(name){
 }
 
 function me(){
-  return JSON.parse(
-    sessionStorage.getItem('student') ||
-    localStorage.getItem('student') || 'null');
+  try{
+    return JSON.parse(
+      sessionStorage.getItem('student') ||
+      localStorage.getItem('student') || 'null');
+  }catch(e){
+    localStorage.removeItem('student');
+    sessionStorage.removeItem('student');
+    return null;
+  }
 }
 function saveSession(student, remember){
   if(remember){
@@ -542,7 +551,8 @@ function saveSession(student, remember){
   }
 }
 function getQueue(key){
-  return JSON.parse(localStorage.getItem(key) || '[]');
+  try{ return JSON.parse(localStorage.getItem(key) || '[]'); }
+  catch(e){ return []; }
 }
 function setQueue(key, value){
   localStorage.setItem(key, JSON.stringify(value));
@@ -612,13 +622,12 @@ async function saveStudent(){
   btn.disabled = true;
   authMessage('جاري التأكد من الرقم الجامعي...', true);
   const passwordHash = await hashPassword(password);
-  let existing = null, checked = false;
+  let existing = null;
   try{
     const doc = await withTimeout(
       db.collection('students').doc(uid).get(), 8000);
-    checked = true;
     if(doc.exists) existing = doc.data();
-  }catch(e){ checked = false; }
+  }catch(e){ existing = null; }
 
   if(existing && existing.phone && existing.phone !== phone){
     btn.disabled = false;
@@ -637,9 +646,11 @@ async function saveStudent(){
     photo:existing ? (existing.photo || '') : '',
     cover:existing ? (existing.cover || '') : ''
   };
-  const toSave = {...student, passwordHash, passwordPlain:password};
+  sessionStorage.removeItem('enterAsStudent');
   saveSession(student, remember);
-  localStorage.setItem('pendingStudent', JSON.stringify(toSave));
+  localStorage.setItem('pendingStudent', JSON.stringify({
+    ...student, passwordHash, passwordPlain:password
+  }));
   btn.disabled = false;
   showMain();
   syncPending();
@@ -677,6 +688,7 @@ async function loginStudent(){
         passwordHash, passwordPlain:password
       }, {merge:true});
     }
+    sessionStorage.removeItem('enterAsStudent');
     saveSession({
       name:data.name, uid:data.uid, phone:data.phone || '',
       email:data.email || '', department:data.department || '',
@@ -696,7 +708,6 @@ function bufferToBase64(buffer){
 function base64ToBuffer(base64){
   return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
 }
-
 async function enableFingerprint(){
   const s = me();
   if(!window.PublicKeyCredential)
@@ -708,8 +719,7 @@ async function enableFingerprint(){
         rp:{name:'Pulse 26', id:location.hostname},
         user:{
           id:new TextEncoder().encode(s.uid),
-          name:s.uid,
-          displayName:s.name
+          name:s.uid, displayName:s.name
         },
         pubKeyCredParams:[
           {type:'public-key', alg:-7},
@@ -727,7 +737,7 @@ async function enableFingerprint(){
       bufferToBase64(credential.rawId));
     localStorage.setItem('student', JSON.stringify(s));
     updateFingerprintButtons();
-    alert('اتفعلت البصمة ✅ المرة الجاية ادخل بيها طوالي');
+    alert('اتفعلت البصمة ✅');
   }catch(e){
     alert('ما اتفعلت البصمة، يمكن لغيتها أو جهازك ما بدعمها');
   }
@@ -743,6 +753,8 @@ function updateFingerprintButtons(){
     enabled ? 'none' : 'block';
   document.getElementById('disableFingerprintBtn').style.display =
     enabled ? 'block' : 'none';
+  document.getElementById('backToAdminBtn').style.display =
+    sessionStorage.getItem('enterAsStudent') ? 'block' : 'none';
 }
 async function unlockWithFingerprint(){
   const credentialId = localStorage.getItem('fingerprintCredential');
@@ -762,10 +774,15 @@ async function unlockWithFingerprint(){
         timeout:60000
       }
     });
+    sessionStorage.removeItem('enterAsStudent');
     showMain();
   }catch(e){
     authMessage('البصمة ما اتعرفت، ادخل بكلمة السر');
   }
+}
+function backToAdmin(){
+  sessionStorage.removeItem('enterAsStudent');
+  location.href = 'Admin.html';
 }
 
 async function sendPresence(){
@@ -916,9 +933,33 @@ document.getElementById('coverFile').onchange = e => {
   img.src = URL.createObjectURL(file);
 };
 
-function showMain(){
+async function checkAdminRedirect(s){
+  if(sessionStorage.getItem('enterAsStudent')) return false;
+  if(s.uid === SUPER_ADMIN_UID){
+    localStorage.setItem('pulseAdmin', JSON.stringify({
+      name:s.name, uid:s.uid, role:'super'
+    }));
+    location.href = 'Admin.html';
+    return true;
+  }
+  try{
+    const doc = await withTimeout(
+      db.collection('admins').doc(s.uid).get(), 6000);
+    if(doc.exists){
+      localStorage.setItem('pulseAdmin', JSON.stringify({
+        name:doc.data().name || s.name, uid:s.uid, role:'admin'
+      }));
+      location.href = 'Admin.html';
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+async function showMain(){
   const s = me();
   if(!s) return;
+  if(await checkAdminRedirect(s)) return;
   document.getElementById('auth').style.display = 'none';
   document.getElementById('main').style.display = 'block';
   document.getElementById('bottomNav').style.display = 'grid';
@@ -948,7 +989,9 @@ function logout(){
       .set({lastSeen:0}, {merge:true}).catch(() => {});
   }
   localStorage.removeItem('student');
+  localStorage.removeItem('pulseAdmin');
   sessionStorage.removeItem('student');
+  sessionStorage.removeItem('enterAsStudent');
   location.reload();
 }
 
