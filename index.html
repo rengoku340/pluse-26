@@ -7,32 +7,22 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#050f1f">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/appwrite@16.0.2/dist/iife/sdk.js"></script>
 <style>
-  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif;
-    -webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
-  body{margin:0;background:#050f1f;color:#fff;padding:0 14px 96px;
-    overscroll-behavior-y:none}
+  body{margin:0;background:#050f1f;color:#fff;padding:0 14px 96px;overscroll-behavior-y:none}
   .wrap{max-width:560px;margin:auto}
-  .hero{margin:0 -14px 16px;border-radius:0 0 30px 30px;overflow:hidden;
-    background:#0b1e38;box-shadow:0 12px 35px rgba(0,0,0,.35)}
-  .cover{height:150px;cursor:pointer;position:relative;
-    background:linear-gradient(135deg,#0d47a1,#1e88e5 55%,#00acc1);
-    background-size:cover;background-position:center}
-  .cover::after{content:'اضغط لتغيير صورة الغلاف';
-    position:absolute;bottom:10px;left:12px;font-size:12px;
-    background:rgba(0,0,0,.45);padding:5px 11px;border-radius:999px}
-  .profile-head{text-align:center;padding:0 18px 20px;margin-top:-46px;
-    position:relative}
-  .avatar{width:94px;height:94px;border-radius:50%;margin:0 auto 8px;
-    background:linear-gradient(145deg,#2196f3,#0d47a1);
-    border:4px solid #0b1e38;display:flex;align-items:center;
-    justify-content:center;font-size:42px;font-weight:bold;
-    overflow:hidden;cursor:pointer;transition:transform .25s}
+  #offlineBar{display:none;position:fixed;top:0;right:0;left:0;z-index:80;background:#b71c1c;color:#fff;text-align:center;font-weight:bold;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;font-size:14px}
+  .hero{margin:0 -14px 16px;border-radius:0 0 30px 30px;overflow:hidden;background:#0b1e38;box-shadow:0 12px 35px rgba(0,0,0,.35)}
+  .cover{height:150px;cursor:pointer;position:relative;background:linear-gradient(135deg,#0d47a1,#1e88e5 55%,#00acc1);background-size:cover;background-position:center}
+  .cover::after{content:'اضغط لتغيير صورة الغلاف';position:absolute;bottom:10px;left:12px;font-size:12px;background:rgba(0,0,0,.45);padding:5px 11px;border-radius:999px}
+  .profile-head{text-align:center;padding:0 18px 20px;margin-top:-46px;position:relative}
+  .avatar{width:94px;height:94px;border-radius:50%;margin:0 auto 8px;background:linear-gradient(145deg,#2196f3,#0d47a1);border:4px solid #0b1e38;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:bold;overflow:hidden;cursor:pointer;transition:transform .25s}
   .avatar:active{transform:scale(.94)}
   .avatar img{width:100%;height:100%;object-fit:cover}
   .photo-hint{color:#90caf9;font-size:13px;margin:0}
@@ -40,266 +30,162 @@
   .subtitle{color:#9db8d6;margin:0;font-size:14px}
   .page{display:none}
   .page.active{display:block;animation:pageIn .38s cubic-bezier(.22,1,.36,1)}
-  @keyframes pageIn{from{opacity:0;transform:translateX(-26px) scale(.99)}
-    to{opacity:1;transform:translateX(0) scale(1)}}
-  .section-title{font-size:20px;font-weight:bold;margin:24px 0 12px;
-    border-right:5px solid #29b6f6;padding-right:10px}
-  .box{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
-    border-radius:20px;padding:17px;line-height:1.9;
-    box-shadow:0 8px 24px rgba(0,0,0,.25)}
-  .info-row{display:flex;justify-content:space-between;gap:16px;
-    padding:13px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+  @keyframes pageIn{from{opacity:0;transform:translateX(-26px) scale(.99)}to{opacity:1;transform:translateX(0) scale(1)}}
+  .section-title{font-size:20px;font-weight:bold;margin:24px 0 12px;border-right:5px solid #29b6f6;padding-right:10px}
+  .box{background:#0b1e38;border:1px solid rgba(80,150,230,.28);border-radius:20px;padding:17px;line-height:1.9;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .info-row{display:flex;justify-content:space-between;gap:16px;padding:13px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
   .info-row span{color:#9db8d6}
   .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-  .stat{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
-    border-radius:17px;padding:16px 4px;text-align:center;
-    transition:transform .2s}
-  .stat:active{transform:scale(.95)}
+  .stat{background:#0b1e38;border:1px solid rgba(80,150,230,.28);border-radius:17px;padding:16px 4px;text-align:center}
   .stat .num{font-size:25px;font-weight:bold;margin-bottom:5px}
   .stat .label{color:#c6d7ec;font-size:12px;line-height:1.5}
   .green{color:#35e0a1}.red{color:#ff7b8a}.blue{color:#64b5f6}
-  .alert{display:none;background:rgba(255,193,7,.14);
-    border:1px solid rgba(255,193,7,.55);color:#ffe082;
-    border-radius:18px;padding:16px;line-height:1.9;margin-bottom:14px;
-    font-weight:bold;text-align:center}
-  .assignment-alert{display:none;background:rgba(255,152,0,.15);
-    border:1px solid rgba(255,152,0,.6);color:#ffcc80;
-    border-radius:18px;padding:16px;line-height:1.9;margin:14px 0;
-    font-weight:bold;text-align:center;cursor:pointer}
-  .news-item{background:rgba(33,150,243,.13);
-    border:1px solid rgba(33,150,243,.45);border-radius:16px;
-    padding:14px;margin:10px 0;line-height:1.8}
+  .alert{display:none;background:rgba(255,193,7,.14);border:1px solid rgba(255,193,7,.55);color:#ffe082;border-radius:18px;padding:16px;line-height:1.9;margin-bottom:14px;font-weight:bold;text-align:center}
+  .danger-alert{display:none;background:rgba(255,60,80,.16);border:1px solid rgba(255,60,80,.65);color:#ffb3bc;border-radius:18px;padding:16px;line-height:1.9;margin:14px 0;font-weight:bold;text-align:center}
+  .next-lecture{display:none;background:linear-gradient(135deg,#0d47a1,#00acc1);border-radius:20px;padding:18px;margin:14px 0;text-align:center;line-height:1.8}
+  .next-lecture .big{font-size:21px;font-weight:bold}
+  .exam-count{display:none;background:linear-gradient(135deg,#6a1b9a,#ab47bc);border-radius:20px;padding:18px;margin:14px 0;text-align:center;line-height:1.8}
+  .exam-count .big{font-size:34px;font-weight:bold}
+  .assignment-alert{display:none;background:rgba(255,152,0,.15);border:1px solid rgba(255,152,0,.6);color:#ffcc80;border-radius:18px;padding:16px;line-height:1.9;margin:14px 0;font-weight:bold;text-align:center;cursor:pointer}
+  .news-item{background:rgba(33,150,243,.13);border:1px solid rgba(33,150,243,.45);border-radius:16px;padding:14px;margin:10px 0;line-height:1.8}
   .news-item small{color:#90caf9;display:block}
-  .sync{display:none;background:rgba(33,150,243,.14);
-    border:1px solid rgba(33,150,243,.5);color:#90caf9;
-    border-radius:15px;padding:13px;margin-bottom:14px;
-    font-weight:bold;text-align:center}
-  input,select,textarea,button{width:100%;padding:15px;margin:8px 0;
-    border-radius:15px;border:none;font-size:16px}
+  .sync{display:none;background:rgba(33,150,243,.14);border:1px solid rgba(33,150,243,.5);color:#90caf9;border-radius:15px;padding:13px;margin-bottom:14px;font-weight:bold;text-align:center}
+  input,select,textarea,button{width:100%;padding:15px;margin:8px 0;border-radius:15px;border:none;font-size:16px}
   input,select,textarea{background:#fff;color:#123;outline:none}
-  button{background:linear-gradient(90deg,#1e88e5,#29b6f6);
-    color:#fff;font-weight:bold;cursor:pointer;
-    transition:transform .18s,opacity .18s}
+  button{background:linear-gradient(90deg,#1e88e5,#29b6f6);color:#fff;font-weight:bold;cursor:pointer;transition:transform .18s}
   button:active{transform:scale(.96)}
   button:disabled{opacity:.55}
   .alt{background:#102a49;border:1px solid rgba(100,181,246,.35)}
-  .danger{background:#3a1724;color:#ff8fa0;
-    border:1px solid rgba(255,120,140,.35)}
+  .danger{background:#3a1724;color:#ff8fa0;border:1px solid rgba(255,120,140,.35)}
   .green-btn{background:linear-gradient(90deg,#00a152,#35e0a1);color:#04240f}
   .small-btn{width:auto;padding:10px 16px;font-size:14px;margin:4px 2px}
   .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;
-    margin-bottom:8px}
-  .auth-tabs button{background:#102a49;
-    border:1px solid rgba(100,181,246,.35);color:#9db8d6;
-    transition:all .25s}
-  .auth-tabs button.active{
-    background:linear-gradient(90deg,#1e88e5,#29b6f6);color:#fff}
-  .remember{display:flex;align-items:center;gap:10px;
-    color:#c6d7ec;font-weight:bold;padding:6px 2px}
+  .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+  .auth-tabs button{background:#102a49;border:1px solid rgba(100,181,246,.35);color:#9db8d6}
+  .auth-tabs button.active{background:linear-gradient(90deg,#1e88e5,#29b6f6);color:#fff}
+  .remember{display:flex;align-items:center;gap:10px;color:#c6d7ec;font-weight:bold;padding:6px 2px}
   .remember input{width:22px;height:22px;margin:0}
-  #reader{border-radius:18px;overflow:hidden;margin:12px 0;background:#000}
-  #result{display:none;border-radius:15px;padding:15px;margin:12px 0;
-    font-weight:bold;text-align:center}
-  .result-ok{display:block!important;background:rgba(0,200,120,.14);
-    color:#69f0ae;border:1px solid rgba(0,200,120,.4)}
-  .result-err{display:block!important;background:rgba(255,80,100,.13);
-    color:#ff9aa8;border:1px solid rgba(255,80,100,.4)}
+  #reader,#friendReader{border-radius:18px;overflow:hidden;margin:12px 0;background:#000}
+  #result{display:none;border-radius:15px;padding:15px;margin:12px 0;font-weight:bold;text-align:center}
+  .result-ok{display:block!important;background:rgba(0,200,120,.14);color:#69f0ae;border:1px solid rgba(0,200,120,.4)}
+  .result-err{display:block!important;background:rgba(255,80,100,.13);color:#ff9aa8;border:1px solid rgba(255,80,100,.4)}
   table{width:100%;border-collapse:collapse}
-  th,td{padding:13px 6px;text-align:center;
-    border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
+  th,td{padding:13px 6px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
   th{color:#64b5f6;background:rgba(255,255,255,.04)}
-  .badge{display:inline-block;padding:6px 16px;
-    border-radius:999px;font-weight:bold}
+  .badge{display:inline-block;padding:6px 16px;border-radius:999px;font-weight:bold}
   .present{background:rgba(0,200,120,.16);color:#35e0a1}
   .absent{background:rgba(255,80,100,.16);color:#ff8fa0}
   .cancelled{background:rgba(255,193,7,.16);color:#ffd54f}
-  .item{background:rgba(255,255,255,.055);
-    border:1px solid rgba(255,255,255,.07);border-radius:16px;
-    padding:14px;margin:10px 0;line-height:1.8;
-    animation:itemIn .35s cubic-bezier(.22,1,.36,1)}
-  @keyframes itemIn{from{opacity:0;transform:translateY(12px)}
-    to{opacity:1;transform:translateY(0)}}
+  .item{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:14px;margin:10px 0;line-height:1.8;animation:itemIn .35s cubic-bezier(.22,1,.36,1)}
+  @keyframes itemIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
   .item small{color:#bcd7f5;display:block}
-  .day-card{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
-    border-radius:20px;padding:16px;margin:12px 0}
-  .day-card.today{border-color:#35e0a1;
-    box-shadow:0 0 22px rgba(0,200,120,.22)}
-  .day-title{display:flex;justify-content:space-between;align-items:center;
-    font-size:19px;font-weight:bold;margin-bottom:10px}
-  .today-badge{background:rgba(0,200,120,.18);color:#35e0a1;
-    font-size:13px;padding:4px 13px;border-radius:999px}
-  .lecture-row{display:flex;gap:13px;padding:12px 0;
-    border-top:1px solid rgba(255,255,255,.07)}
-  .lecture-time{flex:none;width:86px;text-align:center;
-    background:rgba(33,150,243,.16);border-radius:13px;
-    padding:9px 4px;line-height:1.6;font-weight:bold;color:#90caf9}
+  .progress-line{height:10px;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden;margin:8px 0}
+  .progress-line div{height:100%;background:linear-gradient(90deg,#00a152,#35e0a1);border-radius:999px;transition:width .5s}
+  .poll-option{background:rgba(255,255,255,.07);border:1px solid rgba(100,181,246,.35);border-radius:14px;padding:12px;margin:8px 0;cursor:pointer;position:relative;overflow:hidden}
+  .poll-option .fill{position:absolute;top:0;right:0;bottom:0;background:rgba(53,224,161,.22);transition:width .5s}
+  .poll-option span{position:relative;display:flex;justify-content:space-between}
+  .poll-option.mine{border-color:#35e0a1}
+  .day-card{background:#0b1e38;border:1px solid rgba(80,150,230,.28);border-radius:20px;padding:16px;margin:12px 0}
+  .day-card.today{border-color:#35e0a1;box-shadow:0 0 22px rgba(0,200,120,.22)}
+  .day-title{display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:bold;margin-bottom:10px}
+  .today-badge{background:rgba(0,200,120,.18);color:#35e0a1;font-size:13px;padding:4px 13px;border-radius:999px}
+  .lecture-row{display:flex;gap:13px;padding:12px 0;border-top:1px solid rgba(255,255,255,.07)}
+  .lecture-time{flex:none;width:86px;text-align:center;background:rgba(33,150,243,.16);border-radius:13px;padding:9px 4px;line-height:1.6;font-weight:bold;color:#90caf9}
   .lecture-info{flex:1;line-height:1.7}
   .lecture-info small{color:#bcd7f5;display:block}
-  .subjects-grid,.types-grid,.menu-grid{display:grid;
-    grid-template-columns:1fr 1fr;gap:12px}
-  .subject-card,.type-card,.menu-card{
-    background:linear-gradient(145deg,#102a49,#0b1e38);
-    border:1px solid rgba(100,181,246,.35);border-radius:19px;
-    padding:20px 13px;text-align:center;cursor:pointer;line-height:1.7;
-    transition:transform .2s,border-color .2s}
-  .subject-card:active,.type-card:active,.menu-card:active{
-    transform:scale(.94);border-color:#35e0a1}
-  .subject-card .icon,.type-card .icon,.menu-card .icon{
-    font-size:34px;display:block;margin-bottom:7px}
-  .subject-card small,.type-card small,.menu-card small{
-    color:#90caf9;display:block}
+  .subjects-grid,.types-grid,.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .subject-card,.type-card,.menu-card{background:linear-gradient(145deg,#102a49,#0b1e38);border:1px solid rgba(100,181,246,.35);border-radius:19px;padding:20px 13px;text-align:center;cursor:pointer;line-height:1.7;transition:transform .2s}
+  .subject-card:active,.type-card:active,.menu-card:active{transform:scale(.94)}
+  .subject-card .icon,.type-card .icon,.menu-card .icon{font-size:34px;display:block;margin-bottom:7px}
+  .subject-card small,.type-card small,.menu-card small{color:#90caf9;display:block}
   .back-btn{width:auto;padding:10px 18px;margin:0 0 12px}
   .friend-row{display:flex;align-items:center;gap:12px}
-  .friend-avatar{width:52px;height:52px;border-radius:50%;flex:none;
-    background:linear-gradient(145deg,#2196f3,#0d47a1);
-    display:flex;align-items:center;justify-content:center;
-    font-size:22px;font-weight:bold;overflow:hidden;position:relative}
+  .friend-avatar{width:52px;height:52px;border-radius:50%;flex:none;background:linear-gradient(145deg,#2196f3,#0d47a1);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;overflow:hidden}
   .friend-avatar img{width:100%;height:100%;object-fit:cover}
   .friend-info{flex:1;line-height:1.6}
-  .profile-card{border-radius:20px;overflow:hidden;margin-top:14px;
-    background:#102a49;border:1px solid rgba(100,181,246,.35)}
-  .profile-cover{height:120px;
-    background:linear-gradient(135deg,#0d47a1,#1e88e5 55%,#00acc1);
-    background-size:cover;background-position:center}
+  .profile-card{border-radius:20px;overflow:hidden;margin-top:14px;background:#102a49;border:1px solid rgba(100,181,246,.35)}
+  .profile-cover{height:120px;background:linear-gradient(135deg,#0d47a1,#1e88e5 55%,#00acc1);background-size:cover;background-position:center}
   .profile-body{text-align:center;padding:0 16px 18px;margin-top:-40px}
-  .profile-avatar{width:82px;height:82px;border-radius:50%;
-    margin:0 auto 8px;border:4px solid #102a49;overflow:hidden;
-    background:linear-gradient(145deg,#2196f3,#0d47a1);
-    display:flex;align-items:center;justify-content:center;
-    font-size:36px;font-weight:bold}
+  .profile-avatar{width:82px;height:82px;border-radius:50%;margin:0 auto 8px;border:4px solid #102a49;overflow:hidden;background:linear-gradient(145deg,#2196f3,#0d47a1);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold}
   .profile-avatar img{width:100%;height:100%;object-fit:cover}
-  #chatScreen{display:none;position:fixed;inset:0;z-index:60;
-    background:#0b141a;flex-direction:column;
-    animation:chatIn .32s cubic-bezier(.22,1,.36,1)}
+  #myQr{background:#fff;padding:14px;border-radius:16px;width:fit-content;margin:14px auto}
+  #chatScreen{display:none;position:fixed;inset:0;z-index:60;background:#0b141a;flex-direction:column;animation:chatIn .32s cubic-bezier(.22,1,.36,1)}
   #chatScreen.open{display:flex}
-  @keyframes chatIn{from{transform:translateX(-100%)}
-    to{transform:translateX(0)}}
-  .chat-head{display:flex;align-items:center;gap:11px;
-    background:#1f2c34;padding:10px 12px;
-    padding-top:calc(10px + env(safe-area-inset-top))}
-  .chat-head button{width:auto;margin:0;padding:9px 13px;
-    background:none;font-size:20px}
+  @keyframes chatIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+  .chat-head{display:flex;align-items:center;gap:11px;background:#1f2c34;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+  .chat-head button{width:auto;margin:0;padding:9px 13px;background:none;font-size:20px}
   .chat-head .friend-avatar{width:44px;height:44px;font-size:19px}
   .chat-head-info{flex:1;line-height:1.45}
   .chat-head-info small{color:#8696a0;display:block}
-  #chatMessages{flex:1;overflow-y:auto;padding:14px 12px;
-    background:#0b141a;scroll-behavior:smooth}
-  .msg{max-width:80%;padding:9px 12px 7px;border-radius:12px;
-    margin:5px 0;line-height:1.65;clear:both;position:relative;
-    animation:msgIn .25s cubic-bezier(.22,1,.36,1);word-break:break-word}
-  @keyframes msgIn{from{opacity:0;transform:translateY(10px) scale(.97)}
-    to{opacity:1;transform:translateY(0) scale(1)}}
+  #chatMessages{flex:1;overflow-y:auto;padding:14px 12px;background:#0b141a;scroll-behavior:smooth}
+  .msg{max-width:80%;padding:9px 12px 7px;border-radius:12px;margin:5px 0;line-height:1.65;clear:both;animation:msgIn .25s;word-break:break-word}
+  @keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
   .msg.me{background:#005c4b;float:left;border-top-left-radius:2px}
   .msg.him{background:#1f2c34;float:right;border-top-right-radius:2px}
-  .msg small{display:block;font-size:11px;color:#aebac1;
-    text-align:left;margin-top:2px}
+  .msg small{display:block;font-size:11px;color:#aebac1;text-align:left;margin-top:2px}
   .msg .ticks{color:#53bdeb}
-  .chat-input-row{display:flex;gap:9px;align-items:center;
-    padding:9px 10px calc(9px + env(safe-area-inset-bottom));
-    background:#0b141a}
-  .chat-input-row input{flex:1;margin:0;border-radius:999px;
-    background:#1f2c34;color:#fff;padding:14px 18px}
+  .msg audio{width:220px;max-width:100%;height:40px}
+  .chat-input-row{display:flex;gap:9px;align-items:center;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:#0b141a}
+  .chat-input-row input{flex:1;margin:0;border-radius:999px;background:#1f2c34;color:#fff;padding:14px 18px}
   .chat-input-row input::placeholder{color:#8696a0}
-  .chat-input-row button{width:52px;height:52px;flex:none;margin:0;
-    border-radius:50%;font-size:21px;padding:0;
-    background:#00a884}
-  #assistantAnswer{display:none;background:rgba(0,200,120,.1);
-    border:1px solid rgba(0,200,120,.4);border-radius:15px;
-    padding:14px;margin-top:10px;line-height:1.9}
-  .bottom-nav{position:fixed;bottom:0;right:0;left:0;z-index:20;
-    background:rgba(7,20,38,.97);border-top:1px solid rgba(100,181,246,.3);
-    display:grid;grid-template-columns:repeat(5,1fr);
-    padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
-  .bottom-nav button{background:none;margin:0;padding:7px 2px;
-    font-size:13px;color:#9db8d6;border-radius:13px;
-    transition:all .28s cubic-bezier(.22,1,.36,1)}
-  .bottom-nav button span{display:block;font-size:21px;margin-bottom:2px;
-    transition:transform .28s}
-  .bottom-nav button.active{background:rgba(33,150,243,.2);color:#fff;
-    transform:translateY(-3px)}
+  .chat-input-row button{width:52px;height:52px;flex:none;margin:0;border-radius:50%;font-size:21px;padding:0;background:#00a884}
+  .chat-input-row button.recording{background:#e53935;animation:pulseRec 1s infinite}
+  @keyframes pulseRec{50%{transform:scale(1.12)}}
+  #assistantAnswer{display:none;background:rgba(0,200,120,.1);border:1px solid rgba(0,200,120,.4);border-radius:15px;padding:14px;margin-top:10px;line-height:1.9}
+  .bottom-nav{position:fixed;bottom:0;right:0;left:0;z-index:20;background:rgba(7,20,38,.97);border-top:1px solid rgba(100,181,246,.3);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+  .bottom-nav button{background:none;margin:0;padding:7px 2px;font-size:13px;color:#9db8d6;border-radius:13px;position:relative;transition:all .28s}
+  .bottom-nav button span{display:block;font-size:21px;margin-bottom:2px;transition:transform .28s}
+  .bottom-nav button.active{background:rgba(33,150,243,.2);color:#fff;transform:translateY(-3px)}
   .bottom-nav button.active span{transform:scale(1.18)}
+  .nav-badge{display:none;position:absolute;top:2px;left:18%;background:#25d366;color:#04240f;font-size:12px;font-weight:bold;min-width:21px;height:21px;line-height:21px;border-radius:999px;padding:0 6px}
   .footer{text-align:center;color:#7f9cbd;margin-top:24px;font-size:13px}
   #authMsg{text-align:center;font-weight:bold}
-  #viewer{display:none;position:fixed;inset:0;z-index:50;
-    background:#050f1f;flex-direction:column;
-    animation:chatIn .3s cubic-bezier(.22,1,.36,1)}
+  #viewer{display:none;position:fixed;inset:0;z-index:50;background:#050f1f;flex-direction:column;animation:chatIn .3s}
   #viewer.open{display:flex}
-  .viewer-head{display:flex;align-items:center;gap:10px;
-    padding:12px;background:#0b1e38;
-    border-bottom:1px solid rgba(100,181,246,.3)}
+  .viewer-head{display:flex;align-items:center;gap:10px;padding:12px;background:#0b1e38;border-bottom:1px solid rgba(100,181,246,.3)}
   .viewer-head b{flex:1;line-height:1.5}
   .viewer-head button{width:auto;margin:0;padding:11px 16px}
   #viewerFrame{flex:1;width:100%;border:none;background:#fff}
-  .viewer-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;
-    padding:12px;background:#0b1e38}
+  .viewer-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#0b1e38}
   .viewer-foot button{margin:0}
 </style>
 </head>
 <body>
+<div id="offlineBar">📴 ما في نت، شغال أوفلاين</div>
 <div class="wrap">
-
   <div id="auth">
-    <div class="hero">
-      <div class="cover"></div>
-      <div class="profile-head">
-        <div class="avatar">P</div>
-        <h1>نبض 26</h1>
-        <p class="subtitle">PULSE 26</p>
-      </div>
+    <div class="hero"><div class="cover"></div>
+      <div class="profile-head"><div class="avatar">P</div>
+        <h1>نبض 26</h1><p class="subtitle">PULSE 26</p></div>
     </div>
     <div class="box">
       <div class="auth-tabs">
-        <button id="tabRegister" class="active"
-          onclick="showAuth('register')">تسجيل أول مرة</button>
-        <button id="tabLogin"
-          onclick="showAuth('login')">تسجيل دخول</button>
+        <button id="tabRegister" class="active" onclick="showAuth('register')">تسجيل أول مرة</button>
+        <button id="tabLogin" onclick="showAuth('login')">تسجيل دخول</button>
       </div>
-
       <div id="registerForm">
         <input id="name" placeholder="الاسم الكامل">
         <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric">
-        <input id="phone" placeholder="رقم الهاتف، 10 أرقام"
-          inputmode="numeric" maxlength="10">
-        <input id="email" type="email"
-          placeholder="الإيميل، اختياري لاسترجاع كلمة السر">
+        <input id="phone" placeholder="رقم الهاتف، 10 أرقام" inputmode="numeric" maxlength="10">
+        <input id="email" type="email" placeholder="الإيميل، اختياري">
         <select id="department">
           <option value="">اختر التخصص</option>
-          <option>علوم الحاسوب</option>
-          <option>تقنية المعلومات</option>
-          <option>نظم المعلومات</option>
-          <option>إحصاء</option>
-          <option>رياضيات</option>
-          <option>أخرى</option>
+          <option>علوم الحاسوب</option><option>تقنية المعلومات</option>
+          <option>نظم المعلومات</option><option>إحصاء</option>
+          <option>رياضيات</option><option>أخرى</option>
         </select>
-        <input id="password" type="password"
-          placeholder="اعمل كلمة سر، 4 حروف أو أرقام على الأقل">
-        <input id="password2" type="password"
-          placeholder="أكد كلمة السر">
-        <label class="remember">
-          <input type="checkbox" id="rememberRegister" checked>
-          احفظ الجهاز ده
-        </label>
-        <button id="registerBtn" onclick="saveStudent()">
-          تسجيل والدخول</button>
+        <input id="password" type="password" placeholder="اعمل كلمة سر، 4 على الأقل">
+        <input id="password2" type="password" placeholder="أكد كلمة السر">
+        <label class="remember"><input type="checkbox" id="rememberRegister" checked> احفظ الجهاز ده</label>
+        <button id="registerBtn" onclick="saveStudent()">تسجيل والدخول</button>
       </div>
-
       <div id="loginForm" style="display:none">
-        <input id="loginId"
-          placeholder="الرقم الجامعي أو رقم الهاتف" inputmode="numeric">
-        <input id="loginPassword" type="password"
-          placeholder="كلمة السر">
-        <label class="remember">
-          <input type="checkbox" id="rememberLogin" checked>
-          احفظ الجهاز ده
-        </label>
+        <input id="loginId" placeholder="الرقم الجامعي أو رقم الهاتف" inputmode="numeric">
+        <input id="loginPassword" type="password" placeholder="كلمة السر">
+        <label class="remember"><input type="checkbox" id="rememberLogin" checked> احفظ الجهاز ده</label>
         <button id="loginBtn" onclick="loginStudent()">دخول</button>
-        <button class="green-btn" id="fingerprintBtn"
-          style="display:none" onclick="unlockWithFingerprint()">
-          👆 الدخول بالبصمة</button>
-        <p style="text-align:center;color:#9db8d6">
-          نسيت كلمة السر؟ كلم الإدارة تصفرها ليك
-        </p>
+        <button class="green-btn" id="fingerprintBtn" style="display:none" onclick="unlockWithFingerprint()">👆 الدخول بالبصمة</button>
+        <p style="text-align:center;color:#9db8d6">نسيت كلمة السر؟ كلم الإدارة تصفرها ليك</p>
       </div>
       <p id="authMsg"></p>
     </div>
@@ -307,160 +193,121 @@
 
   <div id="main" style="display:none">
     <div class="hero">
-      <div class="cover" id="myCover"
-        onclick="document.getElementById('coverFile').click()"></div>
+      <div class="cover" id="myCover" onclick="document.getElementById('coverFile').click()"></div>
       <input type="file" id="coverFile" accept="image/*" hidden>
       <div class="profile-head">
-        <div class="avatar" id="myAvatar"
-          onclick="document.getElementById('photoFile').click()">P</div>
+        <div class="avatar" id="myAvatar" onclick="document.getElementById('photoFile').click()">P</div>
         <p class="photo-hint">اضغط الصورة عشان ترفع صورتك</p>
         <input type="file" id="photoFile" accept="image/*" hidden>
         <h1 id="studentName"></h1>
         <p class="subtitle" id="studentSubtitle">نبض 26 • PULSE 26</p>
       </div>
     </div>
-
     <div class="sync" id="syncStatus"></div>
 
     <div class="page active" id="page-home">
       <div class="alert" id="surpriseAlert"></div>
-      <div class="assignment-alert" id="assignmentAlert"
-        onclick="openPage('library')"></div>
+      <div class="danger-alert" id="attendanceWarning"></div>
+      <div class="exam-count" id="examCount"></div>
+      <div class="next-lecture" id="nextLecture"></div>
+      <div class="assignment-alert" id="assignmentAlert" onclick="openPage('library')"></div>
       <div id="newsBox"></div>
-
+      <div class="section-title">🗳️ استفتاءات</div>
+      <div id="pollsList"><div class="box" style="text-align:center">جاري التحميل...</div></div>
       <div class="section-title">محاضرات الليلة</div>
-      <div id="todayLectures">
-        <div class="box" style="text-align:center">جاري التحميل...</div>
-      </div>
-      <div class="box" id="todayStatus"
-        style="margin-top:12px;text-align:center">
-        جاري تحميل حالة اليوم...
-      </div>
-
+      <div id="todayLectures"><div class="box" style="text-align:center">جاري التحميل...</div></div>
+      <div class="box" id="todayStatus" style="margin-top:12px;text-align:center">جاري تحميل حالة اليوم...</div>
       <div class="section-title">حضوري</div>
       <div class="stats-row">
-        <div class="stat"><div class="num green" id="attendedNum">-</div>
-          <div class="label">حضرت</div></div>
-        <div class="stat"><div class="num red" id="absentNum">-</div>
-          <div class="label">غبت</div></div>
-        <div class="stat"><div class="num blue" id="totalNum">-</div>
-          <div class="label">محاضرات معتمدة</div></div>
-        <div class="stat"><div class="num blue" id="percentNum">-</div>
-          <div class="label">النسبة</div></div>
+        <div class="stat"><div class="num green" id="attendedNum">-</div><div class="label">حضرت</div></div>
+        <div class="stat"><div class="num red" id="absentNum">-</div><div class="label">غبت</div></div>
+        <div class="stat"><div class="num blue" id="totalNum">-</div><div class="label">محاضرات معتمدة</div></div>
+        <div class="stat"><div class="num blue" id="percentNum">-</div><div class="label">النسبة</div></div>
       </div>
-
+      <div class="section-title">حضوري في كل مادة</div>
+      <div class="box"><div id="subjectAttendance"><p style="text-align:center">جاري التحميل...</p></div></div>
       <div class="section-title">جدول المحاضرات</div>
-      <div id="schedule">
-        <div class="box" style="text-align:center">جاري التحميل...</div>
-      </div>
-
+      <div id="schedule"><div class="box" style="text-align:center">جاري التحميل...</div></div>
       <div class="section-title">معلوماتي</div>
       <div class="box">
         <div class="info-row"><span>رقم الطالب</span><b id="studentUid"></b></div>
         <div class="info-row"><span>رقم الهاتف</span><b id="studentPhone"></b></div>
         <div class="info-row"><span>التخصص</span><b id="studentDepartment"></b></div>
-        <div class="info-row" style="border:none">
-          <span>المستوى</span><b>المستوى الأول</b></div>
+        <div class="info-row" style="border:none"><span>المستوى</span><b>المستوى الأول</b></div>
       </div>
     </div>
 
     <div class="page" id="page-attendance">
       <div class="section-title">تسجيل حضور اليوم</div>
-      <div class="box">
-        امسح رمز QR الذي تعرضه الإدارة أو المشرف لتسجيل حضورك لهذا اليوم.
-      </div>
+      <div class="box">امسح رمز QR الذي تعرضه الإدارة أو المشرف لتسجيل حضورك لهذا اليوم.</div>
       <div id="reader"></div>
       <button id="scanBtn" onclick="startScan()">فتح ماسح QR</button>
-      <button class="danger" id="stopScanBtn" style="display:none"
-        onclick="stopScan()">إقفال الكاميرا</button>
-      <button class="alt" onclick="document.getElementById('file').click()">
-        رفع صورة الكود من المعرض
-      </button>
+      <button class="danger" id="stopScanBtn" style="display:none" onclick="stopScan()">إقفال الكاميرا</button>
+      <button class="alt" onclick="document.getElementById('file').click()">رفع صورة الكود من المعرض</button>
       <input type="file" id="file" accept="image/*" hidden>
       <div id="result"></div>
-
       <div class="section-title">سجل الحضور والغياب</div>
       <div class="box" style="padding:4px 10px">
-        <table>
-          <thead><tr><th>اليوم</th><th>التاريخ</th><th>الحالة</th></tr></thead>
-          <tbody id="history">
-            <tr><td colspan="3">جاري التحميل...</td></tr>
-          </tbody>
-        </table>
+        <table><thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>الحالة</th></tr></thead>
+        <tbody id="history"><tr><td colspan="4">جاري التحميل...</td></tr></tbody></table>
       </div>
     </div>
 
     <div class="page" id="page-friends">
+      <div class="section-title">QRي الشخصي</div>
+      <div class="box" style="text-align:center">
+        خلي صاحبك يمسح الكود ده من تلفونو، حتظهر ليهو معلوماتك ويقدر يضيفك
+        <div id="myQr"></div>
+        <b id="myQrName"></b>
+      </div>
+      <div class="section-title">مسح QR صديق</div>
+      <div class="box">
+        <div id="friendReader"></div>
+        <button id="friendScanBtn" onclick="scanFriendQr()">📷 مسح QR صاحبك</button>
+        <button class="danger" id="stopFriendScanBtn" style="display:none" onclick="stopFriendScan()">إقفال الكاميرا</button>
+      </div>
       <div class="section-title">البحث عن صديق</div>
       <div class="box">
-        <input id="friendUid" placeholder="رقم صاحبك الجامعي"
-          inputmode="numeric">
+        <input id="friendUid" placeholder="رقم صاحبك الجامعي" inputmode="numeric">
         <button onclick="searchFriend()">بحث</button>
         <p id="friendMsg" style="text-align:center;font-weight:bold"></p>
         <div id="friendResult"></div>
       </div>
-
       <div class="section-title">طلبات صداقة جاتك</div>
-      <div class="box">
-        <div id="incomingRequests">
-          <p style="text-align:center">جاري التحميل...</p>
-        </div>
-      </div>
-
+      <div class="box"><div id="incomingRequests"><p style="text-align:center">جاري التحميل...</p></div></div>
       <div class="section-title">أصدقائي</div>
       <div class="box">
-        <div id="friendsList">
-          <p style="text-align:center">جاري التحميل...</p>
-        </div>
+        <div id="friendsList"><p style="text-align:center">جاري التحميل...</p></div>
         <button class="alt" onclick="loadFriends()">تحديث الأصدقاء</button>
       </div>
-
       <div class="section-title">🚫 المحظورين</div>
-      <div class="box">
-        <div id="blockedList">
-          <p style="text-align:center">ما حاظر أي زول</p>
-        </div>
-      </div>
+      <div class="box"><div id="blockedList"><p style="text-align:center">ما حاظر أي زول</p></div></div>
     </div>
 
     <div class="page" id="page-library">
       <div class="section-title">✏️ الواجبات</div>
-      <div id="homeworkList">
-        <div class="box" style="text-align:center">جاري التحميل...</div>
-      </div>
-
+      <div id="homeworkList"><div class="box" style="text-align:center">جاري التحميل...</div></div>
       <div id="libraryHome">
         <div class="section-title">المكتبة</div>
-        <input id="materialSearch"
-          placeholder="ابحث باسم المادة أو الملف"
-          oninput="drawMaterials()">
+        <input id="materialSearch" placeholder="ابحث باسم المادة أو الملف" oninput="drawMaterials()">
         <div id="searchResults"></div>
         <div class="subjects-grid" id="subjectsGrid"></div>
       </div>
-
       <div id="librarySubject" style="display:none">
-        <button class="alt back-btn" onclick="backToSubjects()">
-          ← كل المواد</button>
+        <button class="alt back-btn" onclick="backToSubjects()">← كل المواد</button>
         <div class="section-title" id="librarySubjectTitle"></div>
         <div class="types-grid" id="typesGrid"></div>
       </div>
-
       <div id="libraryFiles" style="display:none">
-        <button class="alt back-btn" onclick="backToTypes()">
-          ← أقسام المادة</button>
+        <button class="alt back-btn" onclick="backToTypes()">← أقسام المادة</button>
         <div class="section-title" id="libraryFilesTitle"></div>
         <div id="filesList"></div>
       </div>
-
       <div class="section-title">📥 كتبي المنزلة أوفلاين</div>
       <div class="box">
-        <div id="offlineList">
-          <p style="text-align:center">
-            أي كتاب تنزلو بيتحفظ هنا ويفتح بدون نت</p>
-        </div>
+        <div id="offlineList"><p style="text-align:center">أي كتاب تنزلو بيتحفظ هنا ويفتح بدون نت</p></div>
         <button class="alt" onclick="drawOffline()">تحديث القائمة</button>
       </div>
-
       <div class="section-title">مساعد المواد</div>
       <div class="box">
         اسأل عن أي حاجة في المواد المرفوعة، وحأبحث ليك فيها وأجاوبك منها.
@@ -473,1490 +320,1234 @@
     <div class="page" id="page-more">
       <div class="section-title">المزيد</div>
       <div class="menu-grid">
-        <div class="menu-card" onclick="goSection('moreComplaint')">
-          <span class="icon">💬</span><b>تواصل مع الإدارة</b>
-          <small>شكوى أو مشكلة</small></div>
-        <div class="menu-card" onclick="goSection('moreAccount')">
-          <span class="icon">👆</span><b>البصمة والأمان</b>
-          <small>دخول سريع</small></div>
-        <div class="menu-card" onclick="installApp()">
-          <span class="icon">📱</span><b>تثبيت التطبيق</b>
-          <small>في الشاشة الرئيسية</small></div>
-        <div class="menu-card" onclick="openPage('library')">
-          <span class="icon">📥</span><b>كتبي أوفلاين</b>
-          <small>بدون نت</small></div>
-        <div class="menu-card"
-          onclick="loadStats();loadMaterials();loadFriends();syncPending();
-                   alert('اتحدثت البيانات ✅')">
-          <span class="icon">🔄</span><b>تحديث البيانات</b>
-          <small>كل حاجة جديدة</small></div>
-        <div class="menu-card" id="backToAdminCard" style="display:none"
-          onclick="backToAdmin()">
-          <span class="icon">👑</span><b>الرجوع للإدارة</b>
-          <small>لوحة الأدمن</small></div>
+        <div class="menu-card" onclick="goSection('moreNotes')"><span class="icon">📝</span><b>ملاحظاتي</b><small>خاصة بيك</small></div>
+        <div class="menu-card" onclick="openPage('friends')"><span class="icon">▦</span><b>QRي الشخصي</b><small>إضافة أصدقاء</small></div>
+        <div class="menu-card" onclick="goSection('moreComplaint')"><span class="icon">💬</span><b>تواصل مع الإدارة</b><small>شكوى أو مشكلة</small></div>
+        <div class="menu-card" onclick="goSection('moreAccount')"><span class="icon">👆</span><b>البصمة والأمان</b><small>دخول سريع</small></div>
+        <div class="menu-card" onclick="installApp()"><span class="icon">📱</span><b>تثبيت التطبيق</b><small>في الشاشة الرئيسية</small></div>
+        <div class="menu-card" onclick="shareApp()"><span class="icon">🔗</span><b>مشاركة التطبيق</b><small>ابعت الرابط لصاحبك</small></div>
+        <div class="menu-card" onclick="openPage('library')"><span class="icon">📥</span><b>كتبي أوفلاين</b><small>بدون نت</small></div>
+        <div class="menu-card" onclick="loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();syncPending();alert('اتحدثت البيانات ✅')"><span class="icon">🔄</span><b>تحديث البيانات</b><small>كل حاجة جديدة</small></div>
+        <div class="menu-card" id="backToAdminCard" style="display:none" onclick="backToAdmin()"><span class="icon">👑</span><b>الرجوع للإدارة</b><small>لوحة الأدمن</small></div>
+      </div>
+
+      <div class="section-title" id="moreNotes">📝 ملاحظاتي</div>
+      <div class="box">
+        <input id="noteTitle" placeholder="عنوان الملاحظة">
+        <textarea id="noteBody" rows="4" placeholder="اكتب ملاحظتك هنا، ما في زول بيشوفها غيرك"></textarea>
+        <button class="green-btn" onclick="addNote()">حفظ الملاحظة</button>
+        <div id="notesList"></div>
       </div>
 
       <div class="section-title" id="moreComplaint">💬 تواصل مع الإدارة</div>
       <div class="box">
         عندك مشكلة في الحضور أو شكوى؟ اكتبها هنا وحتوصل الإدارة باسمك ورقمك الجامعي.
-        <textarea id="complaint" rows="4"
-          placeholder="اكتب رسالتك للإدارة هنا"></textarea>
+        <textarea id="complaint" rows="4" placeholder="اكتب رسالتك للإدارة هنا"></textarea>
         <button onclick="sendComplaint()">إرسال للإدارة</button>
         <p id="complaintMsg" style="text-align:center;font-weight:bold"></p>
       </div>
 
       <div class="section-title" id="moreAccount">👆 الحساب والأمان</div>
       <div class="box">
-        <button class="green-btn" id="enableFingerprintBtn"
-          onclick="enableFingerprint()">
-          👆 تفعيل الدخول بالبصمة في الجهاز ده</button>
-        <button class="alt" id="disableFingerprintBtn"
-          style="display:none" onclick="disableFingerprint()">
-          إيقاف البصمة</button>
+        <button class="green-btn" id="enableFingerprintBtn" onclick="enableFingerprint()">👆 تفعيل الدخول بالبصمة في الجهاز ده</button>
+        <button class="alt" id="disableFingerprintBtn" style="display:none" onclick="disableFingerprint()">إيقاف البصمة</button>
         <button class="danger" onclick="logout()">تسجيل الخروج</button>
       </div>
     </div>
-
     <div class="footer">POWERED BY PULSE 26</div>
   </div>
 </div>
 
 <nav class="bottom-nav" id="bottomNav" style="display:none">
-  <button id="tab-home" class="active" onclick="openPage('home')">
-    <span>🏠</span>الرئيسية</button>
-  <button id="tab-attendance" onclick="openPage('attendance')">
-    <span>▦</span>الحضور</button>
-  <button id="tab-friends" onclick="openPage('friends')">
-    <span>👥</span>الأصدقاء</button>
-  <button id="tab-library" onclick="openPage('library')">
-    <span>📖</span>المكتبة</button>
-  <button id="tab-more" onclick="openPage('more')">
-    <span>☰</span>المزيد</button>
+  <button id="tab-home" class="active" onclick="openPage('home')"><span>🏠</span>الرئيسية</button>
+  <button id="tab-attendance" onclick="openPage('attendance')"><span>▦</span>الحضور</button>
+  <button id="tab-friends" onclick="openPage('friends')"><span>👥</span>الأصدقاء<i class="nav-badge" id="unreadBadge"></i></button>
+  <button id="tab-library" onclick="openPage('library')"><span>📖</span>المكتبة</button>
+  <button id="tab-more" onclick="openPage('more')"><span>☰</span>المزيد</button>
 </nav>
 
 <div id="chatScreen">
   <div class="chat-head">
     <button onclick="closeChat()">←</button>
     <div class="friend-avatar" id="chatAvatar">؟</div>
-    <div class="chat-head-info">
-      <b id="chatTitle"></b>
-      <small id="chatStatus">متصل</small>
-    </div>
+    <div class="chat-head-info"><b id="chatTitle"></b><small id="chatStatus">متصل</small></div>
     <button onclick="blockCurrentFriend()" title="حظر">🚫</button>
   </div>
   <div id="chatMessages"></div>
   <div class="chat-input-row">
-    <input id="chatInput" placeholder="اكتب رسالة"
-      onkeydown="if(event.key==='Enter')sendMessage()">
+    <button id="voiceBtn" onclick="toggleVoice()" title="رسالة صوتية">🎤</button>
+    <input id="chatInput" placeholder="اكتب رسالة" onkeydown="if(event.key==='Enter')sendMessage()">
     <button onclick="sendMessage()">➤</button>
   </div>
 </div>
 
 <div id="viewer">
-  <div class="viewer-head">
-    <b id="viewerTitle"></b>
-    <button class="danger" onclick="closeViewer()">إقفال ✕</button>
-  </div>
+  <div class="viewer-head"><b id="viewerTitle"></b>
+    <button class="danger" onclick="closeViewer()">إقفال ✕</button></div>
   <iframe id="viewerFrame" allowfullscreen></iframe>
   <div class="viewer-foot">
-    <button class="green-btn" onclick="downloadCurrent()">
-      تنزيل وحفظ أوفلاين</button>
+    <button class="green-btn" onclick="downloadCurrent()">تنزيل وحفظ أوفلاين</button>
     <button class="alt" onclick="closeViewer()">رجوع للمكتبة</button>
   </div>
 </div>
-
 <div id="fileReader" style="display:none"></div>
 
 <script>
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
-let installPrompt = null;
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  installPrompt = e;
-});
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
 async function installApp(){
-  if(installPrompt){
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt = null;
-  }else{
-    alert('من قائمة المتصفح ⋮ اختار: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية');
-  }
+  if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;}
+  else alert('من قائمة المتصفح ⋮ اختار: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية');
 }
+async function shareApp(){
+  const data={title:'نبض 26',text:'تطبيق نبض 26: حضور ومكتبة وأصدقاء',url:'https://rengoku340.github.io/pluse-26/'};
+  if(navigator.share){try{await navigator.share(data);}catch(e){}}
+  else{await navigator.clipboard.writeText(data.url);alert('اتنسخ رابط التطبيق ✅');}
+}
+function updateOfflineBar(){document.getElementById('offlineBar').style.display=navigator.onLine?'none':'block';}
+window.addEventListener('online',updateOfflineBar);
+window.addEventListener('offline',updateOfflineBar);
+updateOfflineBar();
 
-const todayKey = new Date().toLocaleDateString('en-CA');
-const CODE = "PULSE26-BAHRI-" + todayKey;
-const SUPER_ADMIN_UID = "1102569726";
-const DAY_NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
-const SUBJECTS = [
-  "مهارات اللغة الإنجليزية 1","مهارات الدراسة الجامعية",
-  "مهارات اللغة الإنجليزية 2","حساب التفاضل والتكامل 1",
-  "مقدمة إلى علوم الحاسوب","الرياضيات الأساسية","مقدمة الإحصاء"
-];
-const SUBJECT_ICONS = ["🗣️","🎓","💬","∫","💻","➗","📊"];
-const MATERIAL_TYPES = ["شيتات","كتب","امتحانات","واجبات وتمارين"];
-const TYPE_ICONS = {"شيتات":"📄","كتب":"📚","امتحانات":"📝",
-  "واجبات وتمارين":"✏️"};
+const todayKey=new Date().toLocaleDateString('en-CA');
+const CODE="PULSE26-BAHRI-"+todayKey;
+const SUPER_ADMIN_UID="1102569726";
+const DAY_NAMES=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const SUBJECTS=["مهارات اللغة الإنجليزية 1","مهارات الدراسة الجامعية","مهارات اللغة الإنجليزية 2","حساب التفاضل والتكامل 1","مقدمة إلى علوم الحاسوب","الرياضيات الأساسية","مقدمة الإحصاء"];
+const SUBJECT_ICONS=["🗣️","🎓","💬","∫","💻","➗","📊"];
+const MATERIAL_TYPES=["شيتات","كتب","امتحانات","واجبات وتمارين"];
+const TYPE_ICONS={"شيتات":"📄","كتب":"📚","امتحانات":"📝","واجبات وتمارين":"✏️"};
 
 firebase.initializeApp({
-  apiKey: "AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
-  authDomain: "pluse-26.firebaseapp.com",
-  projectId: "pluse-26",
-  storageBucket: "pluse-26.firebasestorage.app",
-  messagingSenderId: "579471941126",
-  appId: "1:579471941126:web:db8672d67f54d6cb4c6d87",
-  measurementId: "G-EY22MD248Q"
+  apiKey:"AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
+  authDomain:"pluse-26.firebaseapp.com",
+  projectId:"pluse-26",
+  storageBucket:"pluse-26.firebasestorage.app",
+  messagingSenderId:"579471941126",
+  appId:"1:579471941126:web:db8672d67f54d6cb4c6d87"
 });
-const db = firebase.firestore();
-db.enablePersistence({synchronizeTabs:true}).catch(e => console.error(e));
+const db=firebase.firestore();
+db.enablePersistence({synchronizeTabs:true}).catch(e=>console.error(e));
 
-let scanner = null, syncing = false;
-let materials = [], homeworks = [], blocked = [];
-let currentMaterial = null, chatFriend = null, chatTimer = null;
-let librarySubject = null, searchedFriend = null, presenceTimer = null;
+const appwriteClient=new Appwrite.Client()
+  .setEndpoint('https://fra.cloud.appwrite.io/v1')
+  .setProject('6b33bf7000052ac7f45c');
+const appwriteStorage=new Appwrite.Storage(appwriteClient);
+const BUCKET_ID='6b33c0b50012490265c6';
 
-function goSection(id){
-  document.getElementById(id).scrollIntoView({behavior:'smooth'});
-}
+let scanner=null,friendScanner=null,syncing=false;
+let materials=[],homeworks=[],blocked=[],polls=[],notes=[];
+let currentMaterial=null,chatFriend=null,chatTimer=null;
+let librarySubject=null,searchedFriend=null,presenceTimer=null,unreadTimer=null;
+let mediaRecorder=null,voiceChunks=[],recording=false;
+
+function goSection(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});}
 function showAuth(which){
-  document.getElementById('registerForm').style.display =
-    which === 'register' ? 'block' : 'none';
-  document.getElementById('loginForm').style.display =
-    which === 'login' ? 'block' : 'none';
-  document.getElementById('tabRegister').classList
-    .toggle('active', which === 'register');
-  document.getElementById('tabLogin').classList
-    .toggle('active', which === 'login');
-  document.getElementById('authMsg').textContent = '';
-  document.getElementById('fingerprintBtn').style.display =
-    localStorage.getItem('fingerprintCredential') &&
-    localStorage.getItem('student') ? 'block' : 'none';
+  document.getElementById('registerForm').style.display=which==='register'?'block':'none';
+  document.getElementById('loginForm').style.display=which==='login'?'block':'none';
+  document.getElementById('tabRegister').classList.toggle('active',which==='register');
+  document.getElementById('tabLogin').classList.toggle('active',which==='login');
+  document.getElementById('authMsg').textContent='';
+  document.getElementById('fingerprintBtn').style.display=
+    localStorage.getItem('fingerprintCredential')&&localStorage.getItem('student')?'block':'none';
 }
 function openPage(name){
-  document.querySelectorAll('.page')
-    .forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.bottom-nav button')
-    .forEach(b => b.classList.remove('active'));
-  document.getElementById('page-' + name).classList.add('active');
-  document.getElementById('tab-' + name).classList.add('active');
-  window.scrollTo({top:0, behavior:'smooth'});
-  if(navigator.vibrate) navigator.vibrate(12);
-  if(name === 'friends') loadFriends();
-  if(name === 'library'){ loadMaterials(); drawOffline(); }
-  if(name === 'home' || name === 'attendance') loadStats();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(navigator.vibrate)navigator.vibrate(12);
+  if(name==='friends')loadFriends();
+  if(name==='library'){loadMaterials();drawOffline();}
+  if(name==='home'||name==='attendance'){loadStats();loadPolls();}
+  if(name==='more')loadNotes();
 }
 function me(){
-  try{
-    return JSON.parse(
-      sessionStorage.getItem('student') ||
-      localStorage.getItem('student') || 'null');
-  }catch(e){
-    localStorage.removeItem('student');
-    sessionStorage.removeItem('student');
-    return null;
-  }
+  try{return JSON.parse(sessionStorage.getItem('student')||localStorage.getItem('student')||'null');}
+  catch(e){localStorage.removeItem('student');sessionStorage.removeItem('student');return null;}
 }
-function saveSession(student, remember){
-  if(remember){
-    localStorage.setItem('student', JSON.stringify(student));
-    sessionStorage.removeItem('student');
-  }else{
-    sessionStorage.setItem('student', JSON.stringify(student));
-    localStorage.removeItem('student');
-  }
+function saveSession(student,remember){
+  if(remember){localStorage.setItem('student',JSON.stringify(student));sessionStorage.removeItem('student');}
+  else{sessionStorage.setItem('student',JSON.stringify(student));localStorage.removeItem('student');}
 }
-function getQueue(key){
-  try{ return JSON.parse(localStorage.getItem(key) || '[]'); }
-  catch(e){ return []; }
-}
-function setQueue(key, value){
-  localStorage.setItem(key, JSON.stringify(value));
-  updateSyncStatus();
-}
-function pendingCount(){
-  return getQueue('pendingAttendance').length +
-         getQueue('pendingComplaints').length +
-         (localStorage.getItem('pendingStudent') ? 1 : 0);
-}
+function getQueue(key){try{return JSON.parse(localStorage.getItem(key)||'[]');}catch(e){return [];}}
+function setQueue(key,value){localStorage.setItem(key,JSON.stringify(value));updateSyncStatus();}
+function pendingCount(){return getQueue('pendingAttendance').length+getQueue('pendingComplaints').length+(localStorage.getItem('pendingStudent')?1:0);}
 function updateSyncStatus(){
-  const box = document.getElementById('syncStatus');
-  if(!box) return;
-  const count = pendingCount();
-  if(count){
-    box.style.display = 'block';
-    box.textContent = navigator.onLine
-      ? '⏳ في ' + count + ' بيانات بتترفع في الخلفية...'
-      : '📴 الشبكة مقطوعة، في ' + count +
-        ' بيانات محفوظة وحتترفع أول ما الشبكة ترجع';
-  }else{
-    box.style.display = 'none';
-  }
+  const box=document.getElementById('syncStatus');if(!box)return;
+  const count=pendingCount();
+  if(count){box.style.display='block';
+    box.textContent=navigator.onLine?'⏳ في '+count+' بيانات بتترفع في الخلفية...':'📴 الشبكة مقطوعة، في '+count+' بيانات محفوظة وحتترفع أول ما الشبكة ترجع';
+  }else box.style.display='none';
 }
 async function hashPassword(password){
-  const data = new TextEncoder().encode('PULSE26-' + password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return [...new Uint8Array(hash)]
-    .map(b => b.toString(16).padStart(2,'0')).join('');
+  const data=new TextEncoder().encode('PULSE26-'+password);
+  const hash=await crypto.subtle.digest('SHA-256',data);
+  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-function withTimeout(promise, ms){
-  return Promise.race([
-    promise,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('timeout')), ms))
-  ]);
+function withTimeout(promise,ms){
+  return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),ms))]);
 }
-function authMessage(text, ok){
-  const msg = document.getElementById('authMsg');
-  msg.textContent = text;
-  msg.style.color = ok ? '#69f0ae' : '#ff8fa0';
+function authMessage(text,ok){
+  const msg=document.getElementById('authMsg');
+  msg.textContent=text;msg.style.color=ok?'#69f0ae':'#ff8fa0';
 }
 
 async function saveStudent(){
-  const name = document.getElementById('name').value.trim();
-  const uid = document.getElementById('uid').value.trim();
-  const phone = document.getElementById('phone').value
-    .replace(/\s/g,'').trim();
-  const email = document.getElementById('email').value.trim();
-  const department = document.getElementById('department').value;
-  const password = document.getElementById('password').value;
-  const password2 = document.getElementById('password2').value;
-  const remember = document.getElementById('rememberRegister').checked;
-  const btn = document.getElementById('registerBtn');
-  if(!name || !uid || !department)
-    return authMessage('املأ الاسم والرقم الجامعي والتخصص');
-  if(!/^\d{10}$/.test(phone))
-    return authMessage('رقم الهاتف لازم يكون 10 أرقام بالضبط');
-  if(password.length < 4)
-    return authMessage('كلمة السر لازم تكون 4 حروف أو أرقام على الأقل');
-  if(password !== password2)
-    return authMessage('كلمتي السر ما متطابقات');
-  btn.disabled = true;
-  authMessage('جاري التأكد من الرقم الجامعي...', true);
-  const passwordHash = await hashPassword(password);
-  let existing = null;
-  try{
-    const doc = await withTimeout(
-      db.collection('students').doc(uid).get(), 8000);
-    if(doc.exists) existing = doc.data();
-  }catch(e){ existing = null; }
-  if(existing && existing.phone && existing.phone !== phone){
-    btn.disabled = false;
-    return authMessage(
-      'الرقم ده مسجل قبل كده، لو ده رقمك ادخل من تسجيل دخول');
-  }
-  if(existing && existing.passwordHash &&
-     existing.passwordHash !== passwordHash){
-    btn.disabled = false;
-    return authMessage(
-      'إنت مسجل قبل كده، ادخل من تسجيل دخول بكلمة سرك');
-  }
-  const student = {
-    name, uid, phone, email, department,
-    photo:existing ? (existing.photo || '') : '',
-    cover:existing ? (existing.cover || '') : ''
-  };
+  const name=document.getElementById('name').value.trim();
+  const uid=document.getElementById('uid').value.trim();
+  const phone=document.getElementById('phone').value.replace(/\s/g,'').trim();
+  const email=document.getElementById('email').value.trim();
+  const department=document.getElementById('department').value;
+  const password=document.getElementById('password').value;
+  const password2=document.getElementById('password2').value;
+  const remember=document.getElementById('rememberRegister').checked;
+  const btn=document.getElementById('registerBtn');
+  if(!name||!uid||!department)return authMessage('املأ الاسم والرقم الجامعي والتخصص');
+  if(!/^\d{10}$/.test(phone))return authMessage('رقم الهاتف لازم يكون 10 أرقام بالضبط');
+  if(password.length<4)return authMessage('كلمة السر لازم تكون 4 على الأقل');
+  if(password!==password2)return authMessage('كلمتي السر ما متطابقات');
+  btn.disabled=true;authMessage('جاري التأكد من الرقم الجامعي...',true);
+  const passwordHash=await hashPassword(password);
+  let existing=null;
+  try{const doc=await withTimeout(db.collection('students').doc(uid).get(),8000);
+    if(doc.exists)existing=doc.data();}catch(e){}
+  if(existing&&existing.phone&&existing.phone!==phone){btn.disabled=false;
+    return authMessage('الرقم ده مسجل قبل كده، لو ده رقمك ادخل من تسجيل دخول');}
+  if(existing&&existing.passwordHash&&existing.passwordHash!==passwordHash){btn.disabled=false;
+    return authMessage('إنت مسجل قبل كده، ادخل من تسجيل دخول بكلمة سرك');}
+  const student={name,uid,phone,email,department,
+    photo:existing?(existing.photo||''):'',cover:existing?(existing.cover||''):''};
   sessionStorage.removeItem('enterAsStudent');
-  saveSession(student, remember);
-  localStorage.setItem('pendingStudent', JSON.stringify({
-    ...student, passwordHash, passwordPlain:password
-  }));
-  btn.disabled = false;
-  showMain();
-  syncPending();
+  saveSession(student,remember);
+  localStorage.setItem('pendingStudent',JSON.stringify({...student,passwordHash,passwordPlain:password}));
+  btn.disabled=false;showMain();syncPending();
 }
 
 async function loginStudent(){
-  const id = document.getElementById('loginId').value.trim();
-  const password = document.getElementById('loginPassword').value;
-  const remember = document.getElementById('rememberLogin').checked;
-  const btn = document.getElementById('loginBtn');
-  if(!id || !password)
-    return authMessage('اكتب الرقم الجامعي أو الهاتف وكلمة السر');
-  btn.disabled = true;
-  authMessage('جاري تسجيل الدخول...', true);
+  const id=document.getElementById('loginId').value.trim();
+  const password=document.getElementById('loginPassword').value;
+  const remember=document.getElementById('rememberLogin').checked;
+  const btn=document.getElementById('loginBtn');
+  if(!id||!password)return authMessage('اكتب الرقم الجامعي أو الهاتف وكلمة السر');
+  btn.disabled=true;authMessage('جاري تسجيل الدخول...',true);
   try{
-    let doc = await db.collection('students').doc(id).get();
+    if(id===SUPER_ADMIN_UID&&password===atob('V2l6em8yMjAy')){
+      localStorage.setItem('pulseAdmin',JSON.stringify({name:'محمد عبد العظيم بكري',uid:id,role:'super'}));
+      location.href='Admin.html';return;
+    }
+    const adminDoc=await db.collection('admins').doc(id).get();
+    if(adminDoc.exists&&adminDoc.data().password===password){
+      localStorage.setItem('pulseAdmin',JSON.stringify({name:adminDoc.data().name,uid:id,role:'admin'}));
+      location.href='Admin.html';return;
+    }
+    let doc=await db.collection('students').doc(id).get();
     if(!doc.exists){
-      const snap = await db.collection('students')
-        .where('phone','==',id).get();
-      if(!snap.empty) doc = snap.docs[0];
+      const snap=await db.collection('students').where('phone','==',id).get();
+      if(!snap.empty)doc=snap.docs[0];
     }
-    if(!doc.exists){
-      btn.disabled = false;
-      return authMessage(
-        'ما لقينا حساب بالرقم ده، سجل أول مرة لو ما سجلت');
-    }
-    const data = doc.data();
-    const passwordHash = await hashPassword(password);
-    if(data.passwordHash && data.passwordHash !== passwordHash){
-      btn.disabled = false;
-      return authMessage('كلمة السر غلط');
-    }
+    if(!doc.exists){btn.disabled=false;
+      return authMessage('ما لقينا حساب بالرقم ده، سجل أول مرة لو ما سجلت');}
+    const data=doc.data();
+    const passwordHash=await hashPassword(password);
+    if(data.passwordHash&&data.passwordHash!==passwordHash){btn.disabled=false;
+      return authMessage('كلمة السر غلط');}
     if(!data.passwordHash){
-      await db.collection('students').doc(data.uid).set({
-        passwordHash, passwordPlain:password
-      }, {merge:true});
+      await db.collection('students').doc(data.uid).set({passwordHash,passwordPlain:password},{merge:true});
     }
     sessionStorage.removeItem('enterAsStudent');
-    saveSession({
-      name:data.name, uid:data.uid, phone:data.phone || '',
-      email:data.email || '', department:data.department || '',
-      photo:data.photo || '', cover:data.cover || ''
-    }, remember);
-    btn.disabled = false;
-    showMain();
-  }catch(e){
-    btn.disabled = false;
-    authMessage('الدخول ما تم، الشبكة ضعيفة، حاول تاني');
-  }
+    saveSession({name:data.name,uid:data.uid,phone:data.phone||'',email:data.email||'',
+      department:data.department||'',photo:data.photo||'',cover:data.cover||''},remember);
+    btn.disabled=false;showMain();
+  }catch(e){btn.disabled=false;authMessage('الدخول ما تم، الشبكة ضعيفة، حاول تاني');}
 }
 
-function bufferToBase64(buffer){
-  return btoa(String.fromCharCode(...new Uint8Array(buffer)));
-}
-function base64ToBuffer(base64){
-  return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-}
+function bufferToBase64(buffer){return btoa(String.fromCharCode(...new Uint8Array(buffer)));}
+function base64ToBuffer(base64){return Uint8Array.from(atob(base64),c=>c.charCodeAt(0));}
 async function enableFingerprint(){
-  const s = me();
-  if(!window.PublicKeyCredential)
-    return alert('جهازك أو متصفحك ما بدعم البصمة في المواقع');
+  const s=me();
+  if(!window.PublicKeyCredential)return alert('جهازك أو متصفحك ما بدعم البصمة في المواقع');
   try{
-    const credential = await navigator.credentials.create({
-      publicKey:{
-        challenge:crypto.getRandomValues(new Uint8Array(32)),
-        rp:{name:'Pulse 26', id:location.hostname},
-        user:{
-          id:new TextEncoder().encode(s.uid),
-          name:s.uid, displayName:s.name
-        },
-        pubKeyCredParams:[
-          {type:'public-key', alg:-7},
-          {type:'public-key', alg:-257}
-        ],
-        authenticatorSelection:{
-          authenticatorAttachment:'platform',
-          userVerification:'required',
-          residentKey:'preferred'
-        },
-        timeout:60000
-      }
-    });
-    localStorage.setItem('fingerprintCredential',
-      bufferToBase64(credential.rawId));
-    localStorage.setItem('student', JSON.stringify(s));
-    updateFingerprintButtons();
-    alert('اتفعلت البصمة ✅');
-  }catch(e){
-    alert('ما اتفعلت البصمة، يمكن لغيتها أو جهازك ما بدعمها');
-  }
+    const credential=await navigator.credentials.create({publicKey:{
+      challenge:crypto.getRandomValues(new Uint8Array(32)),
+      rp:{name:'Pulse 26',id:location.hostname},
+      user:{id:new TextEncoder().encode(s.uid),name:s.uid,displayName:s.name},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+      timeout:60000}});
+    localStorage.setItem('fingerprintCredential',bufferToBase64(credential.rawId));
+    localStorage.setItem('student',JSON.stringify(s));
+    updateFingerprintButtons();alert('اتفعلت البصمة ✅');
+  }catch(e){alert('ما اتفعلت البصمة');}
 }
 function disableFingerprint(){
-  localStorage.removeItem('fingerprintCredential');
-  updateFingerprintButtons();
+  localStorage.removeItem('fingerprintCredential');updateFingerprintButtons();
   alert('اتوقفت البصمة في الجهاز ده');
 }
 function updateFingerprintButtons(){
-  const enabled = !!localStorage.getItem('fingerprintCredential');
-  document.getElementById('enableFingerprintBtn').style.display =
-    enabled ? 'none' : 'block';
-  document.getElementById('disableFingerprintBtn').style.display =
-    enabled ? 'block' : 'none';
-  document.getElementById('backToAdminCard').style.display =
-    sessionStorage.getItem('enterAsStudent') ? 'block' : 'none';
+  const enabled=!!localStorage.getItem('fingerprintCredential');
+  document.getElementById('enableFingerprintBtn').style.display=enabled?'none':'block';
+  document.getElementById('disableFingerprintBtn').style.display=enabled?'block':'none';
+  document.getElementById('backToAdminCard').style.display=
+    sessionStorage.getItem('enterAsStudent')?'block':'none';
 }
 async function unlockWithFingerprint(){
-  const credentialId = localStorage.getItem('fingerprintCredential');
-  if(!credentialId || !localStorage.getItem('student'))
+  const credentialId=localStorage.getItem('fingerprintCredential');
+  if(!credentialId||!localStorage.getItem('student'))
     return authMessage('فعل البصمة أولاً من جوة حسابك');
   try{
-    await navigator.credentials.get({
-      publicKey:{
-        challenge:crypto.getRandomValues(new Uint8Array(32)),
-        rpId:location.hostname,
-        allowCredentials:[{
-          type:'public-key',
-          id:base64ToBuffer(credentialId),
-          transports:['internal']
-        }],
-        userVerification:'required',
-        timeout:60000
-      }
-    });
-    sessionStorage.removeItem('enterAsStudent');
-    showMain();
-  }catch(e){
-    authMessage('البصمة ما اتعرفت، ادخل بكلمة السر');
-  }
+    await navigator.credentials.get({publicKey:{
+      challenge:crypto.getRandomValues(new Uint8Array(32)),
+      rpId:location.hostname,
+      allowCredentials:[{type:'public-key',id:base64ToBuffer(credentialId),transports:['internal']}],
+      userVerification:'required',timeout:60000}});
+    sessionStorage.removeItem('enterAsStudent');showMain();
+  }catch(e){authMessage('البصمة ما اتعرفت، ادخل بكلمة السر');}
 }
-function backToAdmin(){
-  sessionStorage.removeItem('enterAsStudent');
-  location.href = 'Admin.html';
-}
+function backToAdmin(){sessionStorage.removeItem('enterAsStudent');location.href='Admin.html';}
 
 async function sendPresence(){
-  const s = me();
-  if(!s || document.hidden) return;
+  const s=me();if(!s||document.hidden)return;
+  try{await db.collection('presence').doc(s.uid).set({
+    name:s.name,uid:s.uid,phone:s.phone||'',department:s.department||'',
+    photo:s.photo||'',lastSeen:Date.now(),day:todayKey},{merge:true});}catch(e){}
+}
+async function loadUnread(){
+  const s=me();if(!s)return;
   try{
-    await db.collection('presence').doc(s.uid).set({
-      name:s.name, uid:s.uid, phone:s.phone || '',
-      department:s.department || '', photo:s.photo || '',
-      lastSeen:Date.now(), day:todayKey
-    }, {merge:true});
+    const snap=await db.collection('messages').where('toUid','==',s.uid).get();
+    const count=snap.docs.filter(d=>!d.data().read).length;
+    const badge=document.getElementById('unreadBadge');
+    badge.textContent=count>99?'99+':count;
+    badge.style.display=count?'block':'none';
   }catch(e){}
 }
 
 async function syncPending(){
-  if(syncing || !navigator.onLine) return;
-  syncing = true;
-  updateSyncStatus();
+  if(syncing||!navigator.onLine)return;
+  syncing=true;updateSyncStatus();
   try{
-    const pendingStudent = localStorage.getItem('pendingStudent');
+    const pendingStudent=localStorage.getItem('pendingStudent');
     if(pendingStudent){
-      const s = JSON.parse(pendingStudent);
-      const doc = await db.collection('students').doc(s.uid).get();
-      if(doc.exists && doc.data().phone &&
-         doc.data().phone !== s.phone){
-        showResult(
-          'تنبيه: الرقم الجامعي مسجل برقم هاتف تاني، كلم الإدارة', false);
+      const s=JSON.parse(pendingStudent);
+      const doc=await db.collection('students').doc(s.uid).get();
+      if(doc.exists&&doc.data().phone&&doc.data().phone!==s.phone){
+        showResult('تنبيه: الرقم الجامعي مسجل برقم هاتف تاني، كلم الإدارة',false);
       }else{
-        await db.collection('students').doc(s.uid).set({
-          ...s,
-          updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-        }, {merge:true});
+        await db.collection('students').doc(s.uid).set(
+          {...s,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
       }
       localStorage.removeItem('pendingStudent');
     }
-    const attendanceQueue = getQueue('pendingAttendance');
-    const remainingAttendance = [];
+    const attendanceQueue=getQueue('pendingAttendance');
+    const remainingAttendance=[];
     for(const item of attendanceQueue){
       try{
-        const session =
-          await db.collection('sessions').doc(item.day).get();
-        const cancelled =
-          await db.collection('cancelledLectures').doc(item.day).get();
-        if(!session.exists || cancelled.exists){
-          if(item.day < todayKey){
-            showResult('حضور يوم ' + item.day +
-              ' ما اتسجل لأنو الإدارة ما فعلتو', false);
-          }else{
-            remainingAttendance.push(item);
-            showResult(
-              'حضورك محفوظ، وحيترفع أول ما الإدارة تفعل الليلة', true);
-          }
+        const session=await db.collection('sessions').doc(item.day).get();
+        const cancelled=await db.collection('cancelledLectures').doc(item.day).get();
+        if(!session.exists||cancelled.exists){
+          if(item.day<todayKey)showResult('حضور يوم '+item.day+' ما اتسجل لأنو الإدارة ما فعلتو',false);
+          else{remainingAttendance.push(item);
+            showResult('حضورك محفوظ، وحيترفع أول ما الإدارة تفعل الليلة',true);}
           continue;
         }
-        const ref = db.collection('attendance')
-          .doc(item.uid + '_' + item.day);
-        const old = await ref.get();
-        if(!old.exists){
-          await ref.set({
-            ...item,
-            createdAt:firebase.firestore.FieldValue.serverTimestamp()
-          });
-        }
-        showResult('تم رفع حضورك وتسجيلو بنجاح ✓', true);
-        loadStats();
-      }catch(e){
-        remainingAttendance.push(item);
-      }
+        const ref=db.collection('attendance').doc(item.uid+'_'+item.day);
+        const old=await ref.get();
+        if(!old.exists)await ref.set({...item,
+          subject:session.data().subject||'',
+          createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        showResult('تم رفع حضورك وتسجيلو بنجاح ✓',true);loadStats();
+      }catch(e){remainingAttendance.push(item);}
     }
-    setQueue('pendingAttendance', remainingAttendance);
-
-    const complaintsQueue = getQueue('pendingComplaints');
-    const remainingComplaints = [];
+    setQueue('pendingAttendance',remainingAttendance);
+    const complaintsQueue=getQueue('pendingComplaints');
+    const remainingComplaints=[];
     for(const item of complaintsQueue){
-      try{
-        await db.collection('complaints').add({
-          ...item,
-          createdAt:firebase.firestore.FieldValue.serverTimestamp()
-        });
-      }catch(e){
-        remainingComplaints.push(item);
-      }
+      try{await db.collection('complaints').add({...item,
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()});}
+      catch(e){remainingComplaints.push(item);}
     }
-    setQueue('pendingComplaints', remainingComplaints);
-  }catch(e){ console.error(e); }
-  syncing = false;
-  updateSyncStatus();
+    setQueue('pendingComplaints',remainingComplaints);
+  }catch(e){console.error(e);}
+  syncing=false;updateSyncStatus();
 }
-window.addEventListener('online', syncPending);
-window.addEventListener('offline', updateSyncStatus);
-document.addEventListener('visibilitychange', sendPresence);
-setInterval(syncPending, 15000);
+window.addEventListener('online',syncPending);
+window.addEventListener('offline',updateSyncStatus);
+document.addEventListener('visibilitychange',sendPresence);
+setInterval(syncPending,15000);
 
 function drawProfile(){
-  const s = me();
-  document.getElementById('myAvatar').innerHTML = s && s.photo
-    ? `<img src="${s.photo}" alt="">`
-    : (s ? s.name.trim().charAt(0) : 'P');
-  document.getElementById('myCover').style.backgroundImage =
-    s && s.cover ? `url(${s.cover})` : '';
+  const s=me();
+  document.getElementById('myAvatar').innerHTML=s&&s.photo
+    ?`<img src="${s.photo}" alt="">`:(s?s.name.trim().charAt(0):'P');
+  document.getElementById('myCover').style.backgroundImage=s&&s.cover?`url(${s.cover})`:'';
 }
-function saveProfileImage(field, dataUrl){
-  const s = me();
-  s[field] = dataUrl;
-  if(localStorage.getItem('student'))
-    localStorage.setItem('student', JSON.stringify(s));
-  else
-    sessionStorage.setItem('student', JSON.stringify(s));
-  const pending = JSON.parse(
-    localStorage.getItem('pendingStudent') || '{}');
-  localStorage.setItem('pendingStudent',
-    JSON.stringify({...pending, ...s}));
-  drawProfile();
-  syncPending();
-  sendPresence();
+function drawMyQr(){
+  const s=me();if(!s)return;
+  const box=document.getElementById('myQr');box.innerHTML='';
+  new QRCode(box,{text:'PULSE26-STUDENT-'+s.uid,width:210,height:210});
+  document.getElementById('myQrName').textContent=s.name+' • '+s.uid;
 }
-document.getElementById('photoFile').onchange = e => {
-  const file = e.target.files[0];
-  if(!file) return;
-  const img = new Image();
-  img.onload = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 240; canvas.height = 240;
-    const side = Math.min(img.width, img.height);
-    canvas.getContext('2d').drawImage(img,
-      (img.width - side) / 2, (img.height - side) / 2,
-      side, side, 0, 0, 240, 240);
-    saveProfileImage('photo', canvas.toDataURL('image/jpeg', 0.72));
-    alert('اتحفظت صورتك ✅');
+function saveProfileImage(field,dataUrl){
+  const s=me();s[field]=dataUrl;
+  if(localStorage.getItem('student'))localStorage.setItem('student',JSON.stringify(s));
+  else sessionStorage.setItem('student',JSON.stringify(s));
+  const pending=JSON.parse(localStorage.getItem('pendingStudent')||'{}');
+  localStorage.setItem('pendingStudent',JSON.stringify({...pending,...s}));
+  drawProfile();syncPending();sendPresence();
+}
+document.getElementById('photoFile').onchange=e=>{
+  const file=e.target.files[0];if(!file)return;
+  const img=new Image();
+  img.onload=()=>{
+    const canvas=document.createElement('canvas');canvas.width=240;canvas.height=240;
+    const side=Math.min(img.width,img.height);
+    canvas.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,240,240);
+    saveProfileImage('photo',canvas.toDataURL('image/jpeg',0.72));alert('اتحفظت صورتك ✅');
   };
-  img.src = URL.createObjectURL(file);
+  img.src=URL.createObjectURL(file);
 };
-document.getElementById('coverFile').onchange = e => {
-  const file = e.target.files[0];
-  if(!file) return;
-  const img = new Image();
-  img.onload = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 900; canvas.height = 360;
-    const ratio = Math.max(900 / img.width, 360 / img.height);
-    const w = img.width * ratio, h = img.height * ratio;
-    canvas.getContext('2d').drawImage(img,
-      (900 - w) / 2, (360 - h) / 2, w, h);
-    saveProfileImage('cover', canvas.toDataURL('image/jpeg', 0.7));
-    alert('اتحفظت صورة الغلاف ✅');
+document.getElementById('coverFile').onchange=e=>{
+  const file=e.target.files[0];if(!file)return;
+  const img=new Image();
+  img.onload=()=>{
+    const canvas=document.createElement('canvas');canvas.width=900;canvas.height=360;
+    const ratio=Math.max(900/img.width,360/img.height);
+    const w=img.width*ratio,h=img.height*ratio;
+    canvas.getContext('2d').drawImage(img,(900-w)/2,(360-h)/2,w,h);
+    saveProfileImage('cover',canvas.toDataURL('image/jpeg',0.7));alert('اتحفظت صورة الغلاف ✅');
   };
-  img.src = URL.createObjectURL(file);
+  img.src=URL.createObjectURL(file);
 };
 
 async function checkAdminRedirect(s){
-  if(sessionStorage.getItem('enterAsStudent')) return false;
-  if(s.uid === SUPER_ADMIN_UID){
-    localStorage.setItem('pulseAdmin', JSON.stringify({
-      name:s.name, uid:s.uid, role:'super'
-    }));
-    location.href = 'Admin.html';
-    return true;
+  if(sessionStorage.getItem('enterAsStudent'))return false;
+  if(s.uid===SUPER_ADMIN_UID){
+    localStorage.setItem('pulseAdmin',JSON.stringify({name:s.name,uid:s.uid,role:'super'}));
+    location.href='Admin.html';return true;
   }
   try{
-    const doc = await withTimeout(
-      db.collection('admins').doc(s.uid).get(), 6000);
+    const doc=await withTimeout(db.collection('admins').doc(s.uid).get(),6000);
     if(doc.exists){
-      localStorage.setItem('pulseAdmin', JSON.stringify({
-        name:doc.data().name || s.name, uid:s.uid, role:'admin'
-      }));
-      location.href = 'Admin.html';
-      return true;
+      localStorage.setItem('pulseAdmin',JSON.stringify({name:doc.data().name||s.name,uid:s.uid,role:'admin'}));
+      location.href='Admin.html';return true;
     }
   }catch(e){}
   return false;
 }
 async function showMain(){
-  const s = me();
-  if(!s) return;
-  if(await checkAdminRedirect(s)) return;
-  document.getElementById('auth').style.display = 'none';
-  document.getElementById('main').style.display = 'block';
-  document.getElementById('bottomNav').style.display = 'grid';
-  document.getElementById('studentName').textContent = s.name;
-  document.getElementById('studentSubtitle').textContent =
-    (s.department || '') + ' • المستوى الأول';
-  document.getElementById('studentUid').textContent = s.uid;
-  document.getElementById('studentPhone').textContent = s.phone || '-';
-  document.getElementById('studentDepartment').textContent =
-    s.department || '-';
-  drawProfile();
-  updateSyncStatus();
-  updateFingerprintButtons();
-  loadStats();
-  loadMaterials();
-  loadFriends();
-  drawOffline();
-  syncPending();
-  sendPresence();
-  clearInterval(presenceTimer);
-  presenceTimer = setInterval(sendPresence, 45000);
+  const s=me();if(!s)return;
+  if(await checkAdminRedirect(s))return;
+  document.getElementById('auth').style.display='none';
+  document.getElementById('main').style.display='block';
+  document.getElementById('bottomNav').style.display='grid';
+  document.getElementById('studentName').textContent=s.name;
+  document.getElementById('studentSubtitle').textContent=(s.department||'')+' • المستوى الأول';
+  document.getElementById('studentUid').textContent=s.uid;
+  document.getElementById('studentPhone').textContent=s.phone||'-';
+  document.getElementById('studentDepartment').textContent=s.department||'-';
+  drawProfile();drawMyQr();updateSyncStatus();updateFingerprintButtons();
+  loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();drawOffline();loadUnread();
+  clearInterval(unreadTimer);unreadTimer=setInterval(loadUnread,20000);
+  syncPending();sendPresence();
+  clearInterval(presenceTimer);presenceTimer=setInterval(sendPresence,45000);
 }
 function logout(){
-  const s = me();
-  if(s){
-    db.collection('presence').doc(s.uid)
-      .set({lastSeen:0}, {merge:true}).catch(() => {});
-  }
-  localStorage.removeItem('student');
-  localStorage.removeItem('pulseAdmin');
-  sessionStorage.removeItem('student');
-  sessionStorage.removeItem('enterAsStudent');
+  const s=me();
+  if(s)db.collection('presence').doc(s.uid).set({lastSeen:0},{merge:true}).catch(()=>{});
+  localStorage.removeItem('student');localStorage.removeItem('pulseAdmin');
+  sessionStorage.removeItem('student');sessionStorage.removeItem('enterAsStudent');
   location.reload();
 }
 
+async function loadPolls(){
+  const s=me();if(!s)return;
+  try{
+    const [pollsSnap,votesSnap]=await Promise.all([
+      db.collection('polls').get(),
+      db.collection('pollVotes').where('uid','==',s.uid).get()
+    ]);
+    const myVotes={};
+    votesSnap.docs.forEach(d=>myVotes[d.data().pollId]=d.data().option);
+    polls=pollsSnap.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>(b.day||'').localeCompare(a.day||''));
+    const allVotes=await db.collection('pollVotes').get();
+    const counts={};
+    allVotes.docs.forEach(d=>{
+      const v=d.data();
+      counts[v.pollId]=counts[v.pollId]||{};
+      counts[v.pollId][v.option]=(counts[v.pollId][v.option]||0)+1;
+    });
+    document.getElementById('pollsList').innerHTML=polls.length
+      ?polls.map(p=>{
+        const total=Object.values(counts[p.id]||{}).reduce((a,b)=>a+b,0);
+        return `<div class="box" style="margin:10px 0"><b>🗳️ ${p.question}</b>
+          <small style="color:#90caf9;display:block">${p.author||'الإدارة'} • ${p.day||''} • ${total} صوت</small>
+          ${(p.options||[]).map((option,i)=>{
+            const c=(counts[p.id]||{})[i]||0;
+            const percent=total?Math.round(c*100/total):0;
+            return `<div class="poll-option ${myVotes[p.id]===i?'mine':''}"
+              onclick="votePoll('${p.id}',${i})">
+              <div class="fill" style="width:${percent}%"></div>
+              <span><b>${option}${myVotes[p.id]===i?' ✓':''}</b><b>${percent}%</b></span></div>`;
+          }).join('')}
+        </div>`;
+      }).join('')
+      :"<div class='box' style='text-align:center'>ما في استفتاءات لسه</div>";
+  }catch(e){
+    document.getElementById('pollsList').innerHTML=
+      "<div class='box' style='text-align:center'>ما قدرنا نحمل الاستفتاءات</div>";
+  }
+}
+async function votePoll(pollId,option){
+  const s=me();
+  try{
+    await db.collection('pollVotes').doc(pollId+'_'+s.uid).set({
+      pollId,uid:s.uid,name:s.name,option,day:todayKey});
+    loadPolls();
+  }catch(e){alert('ما اتسجل صوتك، الشبكة ضعيفة');}
+}
+
+async function addNote(){
+  const title=document.getElementById('noteTitle').value.trim();
+  const body=document.getElementById('noteBody').value.trim();
+  if(!body)return alert('اكتب الملاحظة أولاً');
+  const s=me();
+  try{
+    await db.collection('notes').add({
+      uid:s.uid,title:title||'بدون عنوان',body,day:todayKey,
+      time:new Date().toLocaleTimeString('ar-EG'),
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    document.getElementById('noteTitle').value='';
+    document.getElementById('noteBody').value='';
+    alert('اتحفظت ملاحظتك ✅');loadNotes();
+  }catch(e){alert('ما اتحفظت، الشبكة ضعيفة');}
+}
+async function deleteNote(id){
+  if(!confirm('تحذف الملاحظة دي؟'))return;
+  await db.collection('notes').doc(id).delete();loadNotes();
+}
+async function loadNotes(){
+  const s=me();if(!s)return;
+  try{
+    const snap=await db.collection('notes').where('uid','==',s.uid).get();
+    notes=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>((b.day||'')+(b.time||'')).localeCompare((a.day||'')+(a.time||'')));
+    document.getElementById('notesList').innerHTML=notes.length
+      ?notes.map(n=>`<div class="item"><b>📝 ${n.title}</b>
+          <small>${n.day||''} ${n.time||''}</small><p>${n.body}</p>
+          <button class="danger small-btn" onclick="deleteNote('${n.id}')">حذف</button>
+        </div>`).join('')
+      :"<p style='text-align:center'>ما عندك ملاحظات لسه</p>";
+  }catch(e){}
+}
+
 function friendAvatar(person){
-  return `<div class="friend-avatar">` +
-    (person.photo ? `<img src="${person.photo}" alt="">`
-                  : person.name.trim().charAt(0)) + `</div>`;
+  return `<div class="friend-avatar">`+
+    (person.photo?`<img src="${person.photo}" alt="">`:person.name.trim().charAt(0))+`</div>`;
+}
+async function scanFriendQr(){
+  const btn=document.getElementById('friendScanBtn');
+  const stopBtn=document.getElementById('stopFriendScanBtn');
+  try{
+    btn.disabled=true;btn.textContent='الكاميرا شغالة، وجهها لـ QR صاحبك...';
+    stopBtn.style.display='block';
+    friendScanner=new Html5Qrcode('friendReader');
+    await friendScanner.start({facingMode:'environment'},{fps:10,qrbox:250},
+      async code=>{
+        await stopFriendScan();
+        const match=code.match(/PULSE26-STUDENT-(\d+)/)||code.match(/\d{10}/);
+        if(!match)return alert('الكود ده ما QR طالب من نبض 26');
+        document.getElementById('friendUid').value=match[1]||match[0];
+        searchFriend();
+        document.getElementById('friendResult')
+          .scrollIntoView({behavior:'smooth'});
+      },()=>{});
+  }catch(e){
+    btn.disabled=false;btn.textContent='📷 مسح QR صاحبك';
+    stopBtn.style.display='none';
+    alert('ما قدرنا نفتح الكاميرا، اسمح ليها من المتصفح');
+  }
+}
+async function stopFriendScan(){
+  const btn=document.getElementById('friendScanBtn');
+  const stopBtn=document.getElementById('stopFriendScanBtn');
+  try{if(friendScanner)await friendScanner.stop();}catch(e){}
+  friendScanner=null;btn.disabled=false;btn.textContent='📷 مسح QR صاحبك';
+  stopBtn.style.display='none';
 }
 async function searchFriend(){
-  const uid = document.getElementById('friendUid').value.trim();
-  const msg = document.getElementById('friendMsg');
-  const result = document.getElementById('friendResult');
-  const s = me();
-  result.innerHTML = '';
-  searchedFriend = null;
-  if(!uid){
-    msg.style.color = '#ff8fa0';
-    msg.textContent = 'اكتب رقم صاحبك الجامعي';
-    return;
-  }
-  if(uid === s.uid){
-    msg.style.color = '#ff8fa0';
-    msg.textContent = 'ده رقمك إنت 😄';
-    return;
-  }
-  if(blocked.some(b => b.uid === uid)){
-    msg.style.color = '#ff8fa0';
-    msg.textContent = 'إنت حاظر الزول ده، فك الحظر من تحت أولاً';
-    return;
-  }
-  msg.style.color = '#fff';
-  msg.textContent = 'جاري البحث...';
+  const uid=document.getElementById('friendUid').value.trim();
+  const msg=document.getElementById('friendMsg');
+  const result=document.getElementById('friendResult');
+  const s=me();result.innerHTML='';searchedFriend=null;
+  if(!uid){msg.style.color='#ff8fa0';msg.textContent='اكتب رقم صاحبك الجامعي';return;}
+  if(uid===s.uid){msg.style.color='#ff8fa0';msg.textContent='ده رقمك إنت 😄';return;}
+  if(blocked.some(b=>b.uid===uid)){msg.style.color='#ff8fa0';
+    msg.textContent='إنت حاظر الزول ده، فك الحظر من تحت أولاً';return;}
+  msg.style.color='#fff';msg.textContent='جاري البحث...';
   try{
-    const doc = await db.collection('students').doc(uid).get();
-    if(!doc.exists){
-      msg.style.color = '#ff8fa0';
-      msg.textContent = 'ما لقينا طالب بالرقم ده';
-      return;
-    }
-    searchedFriend = doc.data();
-    msg.textContent = '';
-    result.innerHTML = `
+    const doc=await db.collection('students').doc(uid).get();
+    if(!doc.exists){msg.style.color='#ff8fa0';msg.textContent='ما لقينا طالب بالرقم ده';return;}
+    searchedFriend=doc.data();msg.textContent='';
+    result.innerHTML=`
       <div class="profile-card">
-        <div class="profile-cover"
-          style="${searchedFriend.cover
-            ? `background-image:url(${searchedFriend.cover})` : ''}"></div>
+        <div class="profile-cover" style="${searchedFriend.cover?`background-image:url(${searchedFriend.cover})`:''}"></div>
         <div class="profile-body">
-          <div class="profile-avatar">
-            ${searchedFriend.photo
-              ? `<img src="${searchedFriend.photo}" alt="">`
-              : searchedFriend.name.trim().charAt(0)}
-          </div>
+          <div class="profile-avatar">${searchedFriend.photo?`<img src="${searchedFriend.photo}" alt="">`:searchedFriend.name.trim().charAt(0)}</div>
           <b style="font-size:20px">${searchedFriend.name}</b><br>
-          <small style="color:#bcd7f5">
-            ${searchedFriend.department || ''} • ${searchedFriend.uid}
-          </small>
-          <button class="green-btn" onclick="sendFriendRequest()">
-            إضافة صديق</button>
-          <button class="danger"
-            onclick="blockPerson('${searchedFriend.uid}',
-              '${searchedFriend.name.replace(/'/g,'')}')">
-            حظر</button>
+          <small style="color:#bcd7f5">${searchedFriend.department||''} • ${searchedFriend.uid}<br>
+          ${searchedFriend.phone?'📞 '+searchedFriend.phone:''}</small>
+          <button class="green-btn" onclick="sendFriendRequest()">إضافة صديق</button>
+          <button class="danger" onclick="blockPerson('${searchedFriend.uid}','${searchedFriend.name.replace(/'/g,'')}')">حظر</button>
         </div>
       </div>`;
-  }catch(e){
-    msg.style.color = '#ff8fa0';
-    msg.textContent = 'البحث ما تم، الشبكة ضعيفة';
-  }
+  }catch(e){msg.style.color='#ff8fa0';msg.textContent='البحث ما تم، الشبكة ضعيفة';}
 }
 async function sendFriendRequest(){
-  const msg = document.getElementById('friendMsg');
-  const s = me();
-  if(!searchedFriend) return;
-  const uid = searchedFriend.uid;
+  const msg=document.getElementById('friendMsg');
+  const s=me();if(!searchedFriend)return;
+  const uid=searchedFriend.uid;
   try{
-    const existing1 = await db.collection('friendRequests')
-      .doc(s.uid + '_' + uid).get();
-    const existing2 = await db.collection('friendRequests')
-      .doc(uid + '_' + s.uid).get();
-    if(existing1.exists || existing2.exists){
-      const status = (existing1.exists ? existing1 : existing2)
-        .data().status;
-      msg.style.color = '#ffd54f';
-      msg.textContent = status === 'accepted'
-        ? searchedFriend.name + ' صاحبك أصلاً ✅'
-        : 'في طلب صداقة بينكم لسه ما اتقبل';
+    const existing1=await db.collection('friendRequests').doc(s.uid+'_'+uid).get();
+    const existing2=await db.collection('friendRequests').doc(uid+'_'+s.uid).get();
+    if(existing1.exists||existing2.exists){
+      const status=(existing1.exists?existing1:existing2).data().status;
+      msg.style.color='#ffd54f';
+      msg.textContent=status==='accepted'?searchedFriend.name+' صاحبك أصلاً ✅':'في طلب صداقة بينكم لسه ما اتقبل';
       return;
     }
-    await db.collection('friendRequests').doc(s.uid + '_' + uid).set({
-      fromUid:s.uid, fromName:s.name,
-      fromPhoto:s.photo || '', fromCover:s.cover || '',
-      toUid:uid, toName:searchedFriend.name,
-      toPhoto:searchedFriend.photo || '',
-      toCover:searchedFriend.cover || '',
-      status:'pending', day:todayKey,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    msg.style.color = '#69f0ae';
-    msg.textContent =
-      'اترسل طلب الصداقة لـ ' + searchedFriend.name + ' ✅';
+    await db.collection('friendRequests').doc(s.uid+'_'+uid).set({
+      fromUid:s.uid,fromName:s.name,fromPhoto:s.photo||'',fromCover:s.cover||'',
+      toUid:uid,toName:searchedFriend.name,toPhoto:searchedFriend.photo||'',
+      toCover:searchedFriend.cover||'',status:'pending',day:todayKey,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    msg.style.color='#69f0ae';
+    msg.textContent='اترسل طلب الصداقة لـ '+searchedFriend.name+' ✅';
     loadFriends();
-  }catch(e){
-    msg.style.color = '#ff8fa0';
-    msg.textContent = 'ما اترسل، الشبكة ضعيفة';
-  }
+  }catch(e){msg.style.color='#ff8fa0';msg.textContent='ما اترسل، الشبكة ضعيفة';}
 }
-async function answerRequest(id, status){
-  await db.collection('friendRequests').doc(id)
-    .set({status}, {merge:true});
-  loadFriends();
+async function answerRequest(id,status){
+  await db.collection('friendRequests').doc(id).set({status},{merge:true});loadFriends();
 }
-async function blockPerson(uid, name){
-  if(!confirm('تحظر ' + name + '؟ ما حيقدر يرسل ليك تاني')) return;
-  const s = me();
+async function blockPerson(uid,name){
+  if(!confirm('تحظر '+name+'؟'))return;
+  const s=me();
   try{
-    await db.collection('blocked')
-      .doc(s.uid + '_' + uid).set({
-        ownerUid:s.uid, uid, name, day:todayKey
-      });
-    alert('اتحظر ' + name + ' 🚫');
-    closeChat();
-    loadFriends();
-  }catch(e){
-    alert('ما اتحظر، الشبكة ضعيفة');
-  }
+    await db.collection('blocked').doc(s.uid+'_'+uid).set({ownerUid:s.uid,uid,name,day:todayKey});
+    alert('اتحظر '+name+' 🚫');closeChat();loadFriends();
+  }catch(e){alert('ما اتحظر، الشبكة ضعيفة');}
 }
-function blockCurrentFriend(){
-  if(chatFriend) blockPerson(chatFriend.uid, chatFriend.name);
-}
-async function unblockPerson(uid, name){
-  const s = me();
-  await db.collection('blocked').doc(s.uid + '_' + uid).delete();
-  alert('اتفك حظر ' + name + ' ✅');
-  loadFriends();
+function blockCurrentFriend(){if(chatFriend)blockPerson(chatFriend.uid,chatFriend.name);}
+async function unblockPerson(uid,name){
+  const s=me();
+  await db.collection('blocked').doc(s.uid+'_'+uid).delete();
+  alert('اتفك حظر '+name+' ✅');loadFriends();
 }
 async function loadFriends(){
-  const s = me();
-  if(!s) return;
+  const s=me();if(!s)return;
   try{
-    const [incomingSnap, outgoingSnap, blockedSnap] =
-      await Promise.all([
-        db.collection('friendRequests').where('toUid','==',s.uid).get(),
-        db.collection('friendRequests').where('fromUid','==',s.uid).get(),
-        db.collection('blocked').where('ownerUid','==',s.uid).get()
-      ]);
-    blocked = blockedSnap.docs.map(d => d.data());
-    const blockedIds = blocked.map(b => b.uid);
-    const incoming = incomingSnap.docs.map(d => ({id:d.id, ...d.data()}))
-      .filter(r => !blockedIds.includes(r.fromUid));
-    const outgoing = outgoingSnap.docs.map(d => ({id:d.id, ...d.data()}))
-      .filter(r => !blockedIds.includes(r.toUid));
-    const pending = incoming.filter(r => r.status === 'pending');
-    document.getElementById('incomingRequests').innerHTML =
-      pending.length
-        ? pending.map(r => `
-          <div class="profile-card">
-            <div class="profile-cover"
-              style="${r.fromCover
-                ? `background-image:url(${r.fromCover})` : ''}"></div>
-            <div class="profile-body">
-              <div class="profile-avatar">
-                ${r.fromPhoto
-                  ? `<img src="${r.fromPhoto}" alt="">`
-                  : r.fromName.trim().charAt(0)}
-              </div>
-              <b style="font-size:19px">${r.fromName}</b><br>
-              <small style="color:#bcd7f5">${r.fromUid}</small>
-              <div class="actions">
-                <button class="green-btn"
-                  onclick="answerRequest('${r.id}','accepted')">قبول</button>
-                <button class="danger"
-                  onclick="answerRequest('${r.id}','rejected')">رفض</button>
-              </div>
+    const [incomingSnap,outgoingSnap,blockedSnap]=await Promise.all([
+      db.collection('friendRequests').where('toUid','==',s.uid).get(),
+      db.collection('friendRequests').where('fromUid','==',s.uid).get(),
+      db.collection('blocked').where('ownerUid','==',s.uid).get()
+    ]);
+    blocked=blockedSnap.docs.map(d=>d.data());
+    const blockedIds=blocked.map(b=>b.uid);
+    const incoming=incomingSnap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>!blockedIds.includes(r.fromUid));
+    const outgoing=outgoingSnap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>!blockedIds.includes(r.toUid));
+    const pending=incoming.filter(r=>r.status==='pending');
+    document.getElementById('incomingRequests').innerHTML=pending.length
+      ?pending.map(r=>`
+        <div class="profile-card">
+          <div class="profile-cover" style="${r.fromCover?`background-image:url(${r.fromCover})`:''}"></div>
+          <div class="profile-body">
+            <div class="profile-avatar">${r.fromPhoto?`<img src="${r.fromPhoto}" alt="">`:r.fromName.trim().charAt(0)}</div>
+            <b style="font-size:19px">${r.fromName}</b><br>
+            <small style="color:#bcd7f5">${r.fromUid}</small>
+            <div class="actions">
+              <button class="green-btn" onclick="answerRequest('${r.id}','accepted')">قبول</button>
+              <button class="danger" onclick="answerRequest('${r.id}','rejected')">رفض</button>
             </div>
-          </div>`).join('')
-        : "<p style='text-align:center'>ما في طلبات جديدة</p>";
-
-    const friends = [];
-    incoming.filter(r => r.status === 'accepted').forEach(r =>
-      friends.push({uid:r.fromUid, name:r.fromName, photo:r.fromPhoto}));
-    outgoing.filter(r => r.status === 'accepted').forEach(r =>
-      friends.push({uid:r.toUid, name:r.toName, photo:r.toPhoto}));
-    document.getElementById('friendsList').innerHTML = friends.length
-      ? friends.map(f => `<div class="item"><div class="friend-row">
+          </div>
+        </div>`).join('')
+      :"<p style='text-align:center'>ما في طلبات جديدة</p>";
+    const friends=[];
+    incoming.filter(r=>r.status==='accepted').forEach(r=>friends.push({uid:r.fromUid,name:r.fromName,photo:r.fromPhoto}));
+    outgoing.filter(r=>r.status==='accepted').forEach(r=>friends.push({uid:r.toUid,name:r.toName,photo:r.toPhoto}));
+    document.getElementById('friendsList').innerHTML=friends.length
+      ?friends.map(f=>`<div class="item"><div class="friend-row">
           ${friendAvatar(f)}
-          <div class="friend-info"><b>${f.name}</b><br>
-            <small>${f.uid}</small></div>
-          <button class="small-btn"
-            onclick="openChat('${f.uid}','${f.name.replace(/'/g,'')}',
-              '${f.photo || ''}')">مراسلة</button>
-          <button class="danger small-btn"
-            onclick="blockPerson('${f.uid}','${f.name.replace(/'/g,'')}')">
-            حظر</button>
+          <div class="friend-info"><b>${f.name}</b><br><small>${f.uid}</small></div>
+          <button class="small-btn" onclick="openChat('${f.uid}','${f.name.replace(/'/g,'')}','${f.photo||''}')">مراسلة</button>
+          <button class="danger small-btn" onclick="blockPerson('${f.uid}','${f.name.replace(/'/g,'')}')">حظر</button>
         </div></div>`).join('')
-      : "<p style='text-align:center'>ما عندك أصدقاء لسه</p>";
-
-    document.getElementById('blockedList').innerHTML = blocked.length
-      ? blocked.map(b => `<div class="item"><div class="friend-row">
+      :"<p style='text-align:center'>ما عندك أصدقاء لسه</p>";
+    document.getElementById('blockedList').innerHTML=blocked.length
+      ?blocked.map(b=>`<div class="item"><div class="friend-row">
           <div class="friend-avatar">🚫</div>
-          <div class="friend-info"><b>${b.name}</b><br>
-            <small>${b.uid}</small></div>
-          <button class="small-btn"
-            onclick="unblockPerson('${b.uid}','${b.name.replace(/'/g,'')}')">
-            فك الحظر</button>
+          <div class="friend-info"><b>${b.name}</b><br><small>${b.uid}</small></div>
+          <button class="small-btn" onclick="unblockPerson('${b.uid}','${b.name.replace(/'/g,'')}')">فك الحظر</button>
         </div></div>`).join('')
-      : "<p style='text-align:center'>ما حاظر أي زول</p>";
+      :"<p style='text-align:center'>ما حاظر أي زول</p>";
   }catch(e){
-    document.getElementById('friendsList').innerHTML =
-      "<p style='text-align:center'>ما قدرنا نحمل الأصدقاء</p>";
+    document.getElementById('friendsList').innerHTML="<p style='text-align:center'>ما قدرنا نحمل الأصدقاء</p>";
   }
 }
-function chatIdWith(uid){
-  return [me().uid, uid].sort().join('_');
-}
-async function openChat(uid, name, photo){
-  chatFriend = {uid, name, photo};
+function chatIdWith(uid){return [me().uid,uid].sort().join('_');}
+async function openChat(uid,name,photo){
+  chatFriend={uid,name,photo};
   document.getElementById('chatScreen').classList.add('open');
-  document.body.style.overflow = 'hidden';
-  document.getElementById('chatTitle').textContent = name;
-  document.getElementById('chatAvatar').innerHTML = photo
-    ? `<img src="${photo}" alt="">` : name.trim().charAt(0);
-  document.getElementById('chatStatus').textContent = 'جاري التحقق...';
+  document.body.style.overflow='hidden';
+  document.getElementById('chatTitle').textContent=name;
+  document.getElementById('chatAvatar').innerHTML=photo?`<img src="${photo}" alt="">`:name.trim().charAt(0);
+  document.getElementById('chatStatus').textContent='جاري التحقق...';
   try{
-    const doc = await db.collection('presence').doc(uid).get();
-    const lastSeen = doc.exists ? (doc.data().lastSeen || 0) : 0;
-    document.getElementById('chatStatus').textContent =
-      Date.now() - lastSeen < 120000
-        ? 'متصل الآن 🟢'
-        : 'غير متصل حالياً';
-  }catch(e){
-    document.getElementById('chatStatus').textContent = '';
-  }
+    const doc=await db.collection('presence').doc(uid).get();
+    const lastSeen=doc.exists?(doc.data().lastSeen||0):0;
+    document.getElementById('chatStatus').textContent=
+      Date.now()-lastSeen<120000?'متصل الآن 🟢':'غير متصل حالياً';
+  }catch(e){document.getElementById('chatStatus').textContent='';}
   loadMessages(true);
-  clearInterval(chatTimer);
-  chatTimer = setInterval(() => loadMessages(false), 4000);
+  clearInterval(chatTimer);chatTimer=setInterval(()=>loadMessages(false),4000);
 }
 function closeChat(){
-  chatFriend = null;
-  clearInterval(chatTimer);
+  chatFriend=null;clearInterval(chatTimer);
   document.getElementById('chatScreen').classList.remove('open');
-  document.body.style.overflow = '';
+  document.body.style.overflow='';loadUnread();
 }
 async function loadMessages(scroll){
-  if(!chatFriend) return;
+  if(!chatFriend)return;
   try{
-    const snap = await db.collection('messages')
-      .where('chatId','==',chatIdWith(chatFriend.uid)).get();
-    const list = snap.docs.map(d => d.data())
-      .sort((a,b) => ((a.day || '') + (a.time || ''))
-        .localeCompare((b.day || '') + (b.time || '')));
-    const box = document.getElementById('chatMessages');
-    const wasNearBottom =
-      box.scrollHeight - box.scrollTop - box.clientHeight < 140;
-    box.innerHTML = list.length
-      ? list.map(m =>
-          `<div class="msg ${m.fromUid === me().uid ? 'me' : 'him'}">
-             ${m.text}
-             <small>${m.time || ''}` +
-             (m.fromUid === me().uid
-               ? ' <span class="ticks">✓✓</span>' : '') +
-             `</small></div>`).join('')
-      : "<p style='text-align:center;color:#8696a0'>" +
-        "ابدأ المحادثة بأول رسالة 👋</p>";
-    if(scroll || wasNearBottom) box.scrollTop = box.scrollHeight;
+    const snap=await db.collection('messages').where('chatId','==',chatIdWith(chatFriend.uid)).get();
+    const docs=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>((a.day||'')+(a.time||'')).localeCompare((b.day||'')+(b.time||'')));
+    for(const m of docs){
+      if(m.toUid===me().uid&&!m.read)
+        db.collection('messages').doc(m.id).set({read:true},{merge:true}).catch(()=>{});
+    }
+    const box=document.getElementById('chatMessages');
+    const wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<140;
+    box.innerHTML=docs.length
+      ?docs.map(m=>`<div class="msg ${m.fromUid===me().uid?'me':'him'}">
+          ${m.type==='audio'&&m.audioUrl
+            ?`<audio controls preload="none" src="${m.audioUrl}"></audio>`
+            :m.text}
+          <small>${m.time||''}${m.fromUid===me().uid?' <span class="ticks">'+(m.read?'✓✓':'✓')+'</span>':''}</small>
+        </div>`).join('')
+      :"<p style='text-align:center;color:#8696a0'>ابدأ المحادثة بأول رسالة 👋</p>";
+    if(scroll||wasNearBottom)box.scrollTop=box.scrollHeight;
   }catch(e){}
 }
 async function sendMessage(){
-  const input = document.getElementById('chatInput');
-  const text = input.value.trim();
-  if(!text || !chatFriend) return;
-  if(blocked.some(b => b.uid === chatFriend.uid))
-    return alert('إنت حاظر الزول ده');
-  const s = me();
-  input.value = '';
+  const input=document.getElementById('chatInput');
+  const text=input.value.trim();
+  if(!text||!chatFriend)return;
+  if(blocked.some(b=>b.uid===chatFriend.uid))return alert('إنت حاظر الزول ده');
+  const s=me();input.value='';
   try{
     await db.collection('messages').add({
-      chatId:chatIdWith(chatFriend.uid),
-      fromUid:s.uid, fromName:s.name,
-      toUid:chatFriend.uid, text, day:todayKey,
-      time:new Date().toLocaleTimeString('ar-EG',
-        {hour:'numeric', minute:'2-digit'}),
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
+      chatId:chatIdWith(chatFriend.uid),fromUid:s.uid,fromName:s.name,
+      toUid:chatFriend.uid,text,type:'text',read:false,day:todayKey,
+      time:new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}),
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     loadMessages(true);
-  }catch(e){
-    input.value = text;
-    alert('الرسالة ما اترسلت، الشبكة ضعيفة');
+  }catch(e){input.value=text;alert('الرسالة ما اترسلت، الشبكة ضعيفة');}
+}
+async function toggleVoice(){
+  const btn=document.getElementById('voiceBtn');
+  if(!chatFriend)return;
+  if(recording){
+    mediaRecorder.stop();return;
   }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    voiceChunks=[];
+    mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>voiceChunks.push(e.data);
+    mediaRecorder.onstop=async()=>{
+      recording=false;btn.classList.remove('recording');btn.textContent='🎤';
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(voiceChunks,{type:mediaRecorder.mimeType||'audio/webm'});
+      if(blob.size<1000)return;
+      btn.textContent='⏳';btn.disabled=true;
+      try{
+        const file=new File([blob],'voice-'+Date.now()+'.webm',{type:blob.type});
+        const uploaded=await appwriteStorage.createFile(BUCKET_ID,Appwrite.ID.unique(),file);
+        const audioUrl='https://fra.cloud.appwrite.io/v1/storage/buckets/'+BUCKET_ID+
+          '/files/'+uploaded.$id+'/view?project=6b33bf7000052ac7f45c';
+        const s=me();
+        await db.collection('messages').add({
+          chatId:chatIdWith(chatFriend.uid),fromUid:s.uid,fromName:s.name,
+          toUid:chatFriend.uid,text:'🎤 رسالة صوتية',type:'audio',audioUrl,
+          read:false,day:todayKey,
+          time:new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}),
+          createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        loadMessages(true);
+      }catch(e){alert('ما اترسلت الرسالة الصوتية، الشبكة ضعيفة');}
+      btn.textContent='🎤';btn.disabled=false;
+    };
+    mediaRecorder.start();recording=true;
+    btn.classList.add('recording');btn.textContent='⏹';
+  }catch(e){alert('اسمح للمايكروفون من المتصفح عشان تسجل');}
 }
 
 function sendComplaint(){
-  const text = document.getElementById('complaint').value.trim();
-  const msg = document.getElementById('complaintMsg');
-  if(!text){
-    msg.textContent = 'اكتب رسالتك أولاً';
-    msg.style.color = '#ff8fa0';
-    return;
-  }
-  const s = me();
-  const queue = getQueue('pendingComplaints');
-  queue.push({
-    name:s.name, uid:s.uid, phone:s.phone,
-    department:s.department, message:text, status:'جديدة',
-    day:todayKey, time:new Date().toLocaleTimeString('ar-EG')
-  });
-  setQueue('pendingComplaints', queue);
-  document.getElementById('complaint').value = '';
-  msg.textContent = navigator.onLine
-    ? 'اتحفظت رسالتك وبتترفع للإدارة ✅'
-    : 'اتحفظت رسالتك، وحتترفع أول ما الشبكة ترجع ✅';
-  msg.style.color = '#69f0ae';
-  syncPending();
+  const text=document.getElementById('complaint').value.trim();
+  const msg=document.getElementById('complaintMsg');
+  if(!text){msg.textContent='اكتب رسالتك أولاً';msg.style.color='#ff8fa0';return;}
+  const s=me();
+  const queue=getQueue('pendingComplaints');
+  queue.push({name:s.name,uid:s.uid,phone:s.phone,department:s.department,
+    message:text,status:'جديدة',day:todayKey,
+    time:new Date().toLocaleTimeString('ar-EG')});
+  setQueue('pendingComplaints',queue);
+  document.getElementById('complaint').value='';
+  msg.textContent=navigator.onLine?'اتحفظت رسالتك وبتترفع للإدارة ✅':'اتحفظت رسالتك، وحتترفع أول ما الشبكة ترجع ✅';
+  msg.style.color='#69f0ae';syncPending();
 }
 
 function openOfflineDb(){
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('pulse26-files', 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('files', {keyPath:'id'});
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('pulse26-files',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('files',{keyPath:'id'});
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
   });
 }
-async function saveOfflineFile(material, blob){
-  const dbi = await openOfflineDb();
-  return new Promise((resolve, reject) => {
-    const tx = dbi.transaction('files', 'readwrite');
+async function saveOfflineFile(material,blob){
+  const dbi=await openOfflineDb();
+  return new Promise((resolve,reject)=>{
+    const tx=dbi.transaction('files','readwrite');
     tx.objectStore('files').put({
-      id:material.fileId || material.id || material.title,
-      title:material.title,
-      subject:material.subject || '',
-      type:material.type || 'واجب',
-      fileName:material.fileName || material.title,
-      blob, savedAt:Date.now()
-    });
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
+      id:material.fileId||material.id||material.title,title:material.title,
+      subject:material.subject||'',type:material.type||'واجب',
+      fileName:material.fileName||material.title,blob,savedAt:Date.now()});
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
   });
 }
 async function listOfflineFiles(){
   try{
-    const dbi = await openOfflineDb();
-    return await new Promise((resolve, reject) => {
-      const request = dbi.transaction('files')
-        .objectStore('files').getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error);
+    const dbi=await openOfflineDb();
+    return await new Promise((resolve,reject)=>{
+      const request=dbi.transaction('files').objectStore('files').getAll();
+      request.onsuccess=()=>resolve(request.result||[]);
+      request.onerror=()=>reject(request.error);
     });
-  }catch(e){ return []; }
+  }catch(e){return [];}
 }
 async function drawOffline(){
-  const files = await listOfflineFiles();
-  const box = document.getElementById('offlineList');
-  if(!box) return;
-  box.innerHTML = files.length
-    ? files.sort((a,b) => b.savedAt - a.savedAt).map(f =>
-        `<div class="item">
-          <b>📥 ${f.title}</b>
-          <small>${f.subject} • ${f.type} • ` +
-          `${(f.blob.size / 1024 / 1024).toFixed(1)} ميجا</small>
-          <div class="actions">
-            <button onclick="openOfflineFile('${f.id}')">
-              فتح أوفلاين</button>
-            <button class="danger"
-              onclick="deleteOfflineFile('${f.id}')">حذف من الجهاز</button>
-          </div>
-        </div>`).join('')
-    : "<p style='text-align:center'>" +
-      "أي كتاب تنزلو بيتحفظ هنا ويفتح بدون نت</p>";
+  const files=await listOfflineFiles();
+  const box=document.getElementById('offlineList');if(!box)return;
+  box.innerHTML=files.length
+    ?files.sort((a,b)=>b.savedAt-a.savedAt).map(f=>`<div class="item">
+        <b>📥 ${f.title}</b>
+        <small>${f.subject} • ${f.type} • ${(f.blob.size/1024/1024).toFixed(1)} ميجا</small>
+        <div class="actions">
+          <button onclick="openOfflineFile('${f.id}')">فتح أوفلاين</button>
+          <button class="danger" onclick="deleteOfflineFile('${f.id}')">حذف من الجهاز</button>
+        </div></div>`).join('')
+    :"<p style='text-align:center'>أي كتاب تنزلو بيتحفظ هنا ويفتح بدون نت</p>";
 }
 async function openOfflineFile(id){
-  const files = await listOfflineFiles();
-  const file = files.find(f => f.id === id);
-  if(!file) return alert('الملف ما لقيناهو في الجهاز');
-  currentMaterial = {
-    title:file.title, subject:file.subject,
-    url:URL.createObjectURL(file.blob),
-    downloadUrl:URL.createObjectURL(file.blob),
-    fileName:file.fileName
-  };
-  document.getElementById('viewerTitle').textContent =
-    (file.subject ? file.subject + ' - ' : '') + file.title;
-  document.getElementById('viewerFrame').src = currentMaterial.url;
+  const files=await listOfflineFiles();
+  const file=files.find(f=>f.id===id);
+  if(!file)return alert('الملف ما لقيناهو في الجهاز');
+  currentMaterial={title:file.title,subject:file.subject,
+    url:URL.createObjectURL(file.blob),downloadUrl:URL.createObjectURL(file.blob),
+    fileName:file.fileName};
+  document.getElementById('viewerTitle').textContent=(file.subject?file.subject+' - ':'')+file.title;
+  document.getElementById('viewerFrame').src=currentMaterial.url;
   document.getElementById('viewer').classList.add('open');
-  document.body.style.overflow = 'hidden';
+  document.body.style.overflow='hidden';
 }
 async function deleteOfflineFile(id){
-  if(!confirm('تحذف الملف من جهازك؟')) return;
-  const dbi = await openOfflineDb();
-  await new Promise(resolve => {
-    const tx = dbi.transaction('files', 'readwrite');
+  if(!confirm('تحذف الملف من جهازك؟'))return;
+  const dbi=await openOfflineDb();
+  await new Promise(resolve=>{
+    const tx=dbi.transaction('files','readwrite');
     tx.objectStore('files').delete(id);
-    tx.oncomplete = resolve;
-    tx.onerror = resolve;
+    tx.oncomplete=resolve;tx.onerror=resolve;
   });
   drawOffline();
 }
 
 async function loadMaterials(){
   try{
-    const [materialsSnap, homeworkSnap] = await Promise.all([
-      db.collection('materials').get(),
-      db.collection('homework').get()
-    ]);
-    materials = materialsSnap.docs.map(d => ({id:d.id, ...d.data()}));
-    homeworks = homeworkSnap.docs.map(d => ({id:d.id, ...d.data()}))
-      .sort((a,b) => ((b.day || '') + (b.time || ''))
-        .localeCompare((a.day || '') + (a.time || '')));
-    localStorage.setItem('cachedMaterials',
-      JSON.stringify(materials));
-    localStorage.setItem('cachedHomework',
-      JSON.stringify(homeworks));
+    const [materialsSnap,homeworkSnap]=await Promise.all([
+      db.collection('materials').get(),db.collection('homework').get()]);
+    materials=materialsSnap.docs.map(d=>({id:d.id,...d.data()}));
+    homeworks=homeworkSnap.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>((b.day||'')+(b.time||'')).localeCompare((a.day||'')+(a.time||'')));
+    localStorage.setItem('cachedMaterials',JSON.stringify(materials));
+    localStorage.setItem('cachedHomework',JSON.stringify(homeworks));
   }catch(e){
-    materials = JSON.parse(
-      localStorage.getItem('cachedMaterials') || '[]');
-    homeworks = JSON.parse(
-      localStorage.getItem('cachedHomework') || '[]');
+    materials=JSON.parse(localStorage.getItem('cachedMaterials')||'[]');
+    homeworks=JSON.parse(localStorage.getItem('cachedHomework')||'[]');
   }
-  drawMaterials();
-  drawHomeworks();
-  drawAssignmentAlert();
+  drawMaterials();drawHomeworks();drawAssignmentAlert();
 }
 function drawAssignmentAlert(){
-  const box = document.getElementById('assignmentAlert');
-  const latest = homeworks[0] ||
-    materials.filter(m => m.type === 'واجبات وتمارين')
-      .sort((a,b) => (b.day || '').localeCompare(a.day || ''))[0];
-  if(!latest){
-    box.style.display = 'none';
-    return;
-  }
-  box.style.display = 'block';
-  box.textContent = '✏️ في واجب جديد: ' +
-    (latest.subject ? latest.subject + ' - ' : '') + latest.title +
-    '، اضغط هنا عشان تشوفو في المكتبة';
+  const box=document.getElementById('assignmentAlert');
+  const latest=homeworks[0]||materials.filter(m=>m.type==='واجبات وتمارين')
+    .sort((a,b)=>(b.day||'').localeCompare(a.day||''))[0];
+  if(!latest){box.style.display='none';return;}
+  box.style.display='block';
+  box.textContent='✏️ في واجب جديد: '+(latest.subject?latest.subject+' - ':'')+latest.title+'، اضغط هنا عشان تشوفو في المكتبة';
 }
-function homeworkHtml(h, index){
-  return `<div class="item">
-    <b>✏️ ${h.title}</b>
-    <small>${h.subject || 'بدون مادة محددة'} • ${h.day || ''}` +
-    (h.description ? '<br>' + h.description : '') + `</small>
-    ${h.url ? `<div class="actions">
+function homeworkHtml(h,index){
+  return `<div class="item"><b>✏️ ${h.title}</b>
+    <small>${h.subject||'بدون مادة محددة'} • ${h.day||''}${h.description?'<br>'+h.description:''}</small>
+    ${h.url?`<div class="actions">
       <button onclick="openHomework(${index})">فتح الواجب</button>
-      <button class="green-btn"
-        onclick="downloadHomework(${index})">تنزيل وحفظ</button>
-    </div>` : ''}
-  </div>`;
+      <button class="green-btn" onclick="downloadHomework(${index})">تنزيل وحفظ</button>
+    </div>`:''}</div>`;
 }
 function drawHomeworks(){
-  document.getElementById('homeworkList').innerHTML = homeworks.length
-    ? homeworks.map(homeworkHtml).join('')
-    : "<div class='box' style='text-align:center'>ما في واجبات لسه</div>";
+  document.getElementById('homeworkList').innerHTML=homeworks.length
+    ?homeworks.map(homeworkHtml).join('')
+    :"<div class='box' style='text-align:center'>ما في واجبات لسه</div>";
 }
 function materialFileHtml(m){
-  const index = materials.indexOf(m);
-  return `<div class="item">
-    <b>${TYPE_ICONS[m.type] || '📄'} ${m.title}</b>
-    <small>${m.subject} • ${m.type}` +
-    (m.description ? '<br>' + m.description : '') + `</small>
+  const index=materials.indexOf(m);
+  return `<div class="item"><b>${TYPE_ICONS[m.type]||'📄'} ${m.title}</b>
+    <small>${m.subject} • ${m.type}${m.description?'<br>'+m.description:''}</small>
     <div class="actions">
       <button onclick="openMaterial(${index})">قراءة داخل التطبيق</button>
-      <button class="green-btn"
-        onclick="downloadMaterial(${index})">تنزيل وحفظ أوفلاين</button>
-    </div>
-  </div>`;
+      <button class="green-btn" onclick="downloadMaterial(${index})">تنزيل وحفظ أوفلاين</button>
+    </div></div>`;
 }
 function drawMaterials(){
-  const q = document.getElementById('materialSearch').value.trim();
-  const results = q
-    ? materials.filter(m =>
-        m.subject.includes(q) ||
-        (m.title || '').includes(q) ||
-        (m.type || '').includes(q))
-    : [];
-  document.getElementById('searchResults').innerHTML = q
-    ? (results.length
-        ? results.map(materialFileHtml).join('')
-        : "<p style='text-align:center'>ما لقينا ملفات بالبحث ده</p>")
-    : '';
-  document.getElementById('subjectsGrid').innerHTML =
-    SUBJECTS.map((subject, i) => {
-      const count = materials.filter(m => m.subject === subject).length;
-      return `<div class="subject-card" onclick="openSubject(${i})">
-          <span class="icon">${SUBJECT_ICONS[i]}</span>
-          <b>${subject}</b><small>${count} ملف</small>
-        </div>`;
-    }).join('');
+  const q=document.getElementById('materialSearch').value.trim();
+  const results=q?materials.filter(m=>m.subject.includes(q)||(m.title||'').includes(q)||(m.type||'').includes(q)):[];
+  document.getElementById('searchResults').innerHTML=q
+    ?(results.length?results.map(materialFileHtml).join('')
+      :"<p style='text-align:center'>ما لقينا ملفات بالبحث ده</p>"):'';
+  document.getElementById('subjectsGrid').innerHTML=SUBJECTS.map((subject,i)=>{
+    const count=materials.filter(m=>m.subject===subject).length;
+    return `<div class="subject-card" onclick="openSubject(${i})">
+      <span class="icon">${SUBJECT_ICONS[i]}</span><b>${subject}</b><small>${count} ملف</small></div>`;
+  }).join('');
 }
 function openSubject(index){
-  librarySubject = SUBJECTS[index];
-  document.getElementById('libraryHome').style.display = 'none';
-  document.getElementById('libraryFiles').style.display = 'none';
-  document.getElementById('librarySubject').style.display = 'block';
-  document.getElementById('librarySubjectTitle').textContent =
-    SUBJECT_ICONS[index] + ' ' + librarySubject;
-  document.getElementById('typesGrid').innerHTML =
-    MATERIAL_TYPES.map(type => {
-      const count = materials.filter(m =>
-        m.subject === librarySubject && m.type === type).length;
-      return `<div class="type-card" onclick="openType('${type}')">
-          <span class="icon">${TYPE_ICONS[type]}</span>
-          <b>${type}</b><small>${count} ملف</small>
-        </div>`;
-    }).join('');
-  window.scrollTo({top:0, behavior:'smooth'});
+  librarySubject=SUBJECTS[index];
+  document.getElementById('libraryHome').style.display='none';
+  document.getElementById('libraryFiles').style.display='none';
+  document.getElementById('librarySubject').style.display='block';
+  document.getElementById('librarySubjectTitle').textContent=SUBJECT_ICONS[index]+' '+librarySubject;
+  document.getElementById('typesGrid').innerHTML=MATERIAL_TYPES.map(type=>{
+    const count=materials.filter(m=>m.subject===librarySubject&&m.type===type).length;
+    return `<div class="type-card" onclick="openType('${type}')">
+      <span class="icon">${TYPE_ICONS[type]}</span><b>${type}</b><small>${count} ملف</small></div>`;
+  }).join('');
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 function openType(type){
-  document.getElementById('librarySubject').style.display = 'none';
-  document.getElementById('libraryFiles').style.display = 'block';
-  document.getElementById('libraryFilesTitle').textContent =
-    TYPE_ICONS[type] + ' ' + type + ' - ' + librarySubject;
-  const files = materials.filter(m =>
-    m.subject === librarySubject && m.type === type);
-  document.getElementById('filesList').innerHTML = files.length
-    ? files.map(materialFileHtml).join('')
-    : "<div class='box' style='text-align:center'>ما في ملفات هنا لسه</div>";
-  window.scrollTo({top:0, behavior:'smooth'});
+  document.getElementById('librarySubject').style.display='none';
+  document.getElementById('libraryFiles').style.display='block';
+  document.getElementById('libraryFilesTitle').textContent=TYPE_ICONS[type]+' '+type+' - '+librarySubject;
+  const files=materials.filter(m=>m.subject===librarySubject&&m.type===type);
+  document.getElementById('filesList').innerHTML=files.length
+    ?files.map(materialFileHtml).join('')
+    :"<div class='box' style='text-align:center'>ما في ملفات هنا لسه</div>";
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 function backToSubjects(){
-  document.getElementById('librarySubject').style.display = 'none';
-  document.getElementById('libraryFiles').style.display = 'none';
-  document.getElementById('libraryHome').style.display = 'block';
+  document.getElementById('librarySubject').style.display='none';
+  document.getElementById('libraryFiles').style.display='none';
+  document.getElementById('libraryHome').style.display='block';
 }
 function backToTypes(){
-  document.getElementById('libraryFiles').style.display = 'none';
-  document.getElementById('librarySubject').style.display = 'block';
+  document.getElementById('libraryFiles').style.display='none';
+  document.getElementById('librarySubject').style.display='block';
 }
-
 function driveFileId(url){
-  const match = url.match(/drive\.google\.com\/file\/d\/([^/]+)/) ||
-                url.match(/[?&]id=([^&]+)/);
-  return match ? match[1] : null;
+  const match=url.match(/drive\.google\.com\/file\/d\/([^/]+)/)||url.match(/[?&]id=([^&]+)/);
+  return match?match[1]:null;
 }
 function previewUrl(url){
-  const id = driveFileId(url);
-  if(id && url.includes('drive.google.com'))
-    return 'https://drive.google.com/file/d/' + id + '/preview';
+  const id=driveFileId(url);
+  if(id&&url.includes('drive.google.com'))return 'https://drive.google.com/file/d/'+id+'/preview';
   return url;
 }
 function downloadUrl(material){
-  if(material.downloadUrl) return material.downloadUrl;
-  const id = driveFileId(material.url);
-  if(id && material.url.includes('drive.google.com'))
-    return 'https://drive.google.com/uc?export=download&id=' + id;
+  if(material.downloadUrl)return material.downloadUrl;
+  const id=driveFileId(material.url);
+  if(id&&material.url.includes('drive.google.com'))
+    return 'https://drive.google.com/uc?export=download&id='+id;
   return material.url;
 }
 function openViewer(material){
-  currentMaterial = material;
-  document.getElementById('viewerTitle').textContent =
-    (material.subject ? material.subject + ' - ' : '') + material.title;
-  document.getElementById('viewerFrame').src = previewUrl(material.url);
+  currentMaterial=material;
+  document.getElementById('viewerTitle').textContent=(material.subject?material.subject+' - ':'')+material.title;
+  document.getElementById('viewerFrame').src=previewUrl(material.url);
   document.getElementById('viewer').classList.add('open');
-  document.body.style.overflow = 'hidden';
+  document.body.style.overflow='hidden';
 }
-function openMaterial(index){ openViewer(materials[index]); }
-function openHomework(index){ openViewer(homeworks[index]); }
+function openMaterial(index){openViewer(materials[index]);}
+function openHomework(index){openViewer(homeworks[index]);}
 function closeViewer(){
   document.getElementById('viewer').classList.remove('open');
-  document.getElementById('viewerFrame').src = '';
-  document.body.style.overflow = '';
-  currentMaterial = null;
+  document.getElementById('viewerFrame').src='';
+  document.body.style.overflow='';currentMaterial=null;
 }
 async function downloadFile(material){
-  const url = downloadUrl(material);
-  const filename = material.fileName ||
-    ((material.subject ? material.subject + '-' : '') + material.title)
-      .replace(/[\\/:*?"<>|]/g,'') + '.pdf';
+  const url=downloadUrl(material);
+  const filename=material.fileName||
+    ((material.subject?material.subject+'-':'')+material.title).replace(/[\\/:*?"<>|]/g,'')+'.pdf';
   try{
-    const response = await fetch(url);
-    if(!response.ok) throw new Error('download failed');
-    const blob = await response.blob();
-    try{
-      await saveOfflineFile(material, blob);
-      drawOffline();
-    }catch(e){}
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    const response=await fetch(url);
+    if(!response.ok)throw new Error('download failed');
+    const blob=await response.blob();
+    try{await saveOfflineFile(material,blob);drawOffline();}catch(e){}
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     alert('اتنزل واتحفظ جوة التطبيق، حيفتح أوفلاين ✅');
   }catch(e){
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
+    const a=document.createElement('a');a.href=url;a.download=filename;a.click();
   }
 }
-function downloadMaterial(index){ downloadFile(materials[index]); }
-function downloadHomework(index){ downloadFile(homeworks[index]); }
-function downloadCurrent(){
-  if(currentMaterial) downloadFile(currentMaterial);
-}
+function downloadMaterial(index){downloadFile(materials[index]);}
+function downloadHomework(index){downloadFile(homeworks[index]);}
+function downloadCurrent(){if(currentMaterial)downloadFile(currentMaterial);}
 
 function askAssistant(){
-  const question =
-    document.getElementById('assistantQuestion').value.trim();
-  const box = document.getElementById('assistantAnswer');
-  box.style.display = 'block';
-  if(!question){
-    box.textContent = 'اكتب سؤالك أولاً';
-    return;
-  }
-  const words = question.replace(/[؟?،,.!]/g,' ')
-    .split(/\s+/)
-    .filter(w => w.length > 2 &&
-      !['شنو','ماهي','ما','هي','هو','في','من','على','عن','كيف','ليه']
-        .includes(w));
-  let best = null, bestScore = 0;
-  materials.forEach(m => {
-    const text = [m.subject, m.title, m.type,
-      m.description, m.content].join(' ');
-    let score = 0;
-    words.forEach(w => { if(text.includes(w)) score++; });
-    if(score > bestScore){ bestScore = score; best = m; }
+  const question=document.getElementById('assistantQuestion').value.trim();
+  const box=document.getElementById('assistantAnswer');
+  box.style.display='block';
+  if(!question){box.textContent='اكتب سؤالك أولاً';return;}
+  const words=question.replace(/[؟?،,.!]/g,' ').split(/\s+/)
+    .filter(w=>w.length>2&&!['شنو','ماهي','ما','هي','هو','في','من','على','عن','كيف','ليه'].includes(w));
+  let best=null,bestScore=0;
+  materials.forEach(m=>{
+    const text=[m.subject,m.title,m.type,m.description,m.content].join(' ');
+    let score=0;words.forEach(w=>{if(text.includes(w))score++;});
+    if(score>bestScore){bestScore=score;best=m;}
   });
-  if(!best || bestScore === 0){
-    box.textContent =
-      'ما لقيت إجابة في المواد المرفوعة لسه. جرب كلمات من اسم المادة أو الدرس.';
-    return;
+  if(!best||bestScore===0){
+    box.textContent='ما لقيت إجابة في المواد المرفوعة لسه. جرب كلمات من اسم المادة أو الدرس.';return;
   }
-  let answer = 'لقيت ليك ده في مادة ' + best.subject +
-    '، في ' + best.title + ':\n';
+  let answer='لقيت ليك ده في مادة '+best.subject+'، في '+best.title+':\n';
   if(best.content){
-    const sentences = best.content.split(/[.。\n]/)
-      .map(s => s.trim()).filter(Boolean);
-    const matched = sentences.filter(s =>
-      words.some(w => s.includes(w))).slice(0,3);
-    answer += matched.length ? matched.join('. ') + '.'
-      : best.content.slice(0, 400);
-  }else if(best.description){
-    answer += best.description;
-  }else{
-    answer += 'افتح الملف وحتلقى الشرح فيهو.';
-  }
-  box.innerHTML = answer.replace(/\n/g,'<br>') +
-    `<button onclick="openMaterial(${materials.indexOf(best)})">
-       قراءة الملف داخل التطبيق</button>`;
+    const sentences=best.content.split(/[.。\n]/).map(s=>s.trim()).filter(Boolean);
+    const matched=sentences.filter(s=>words.some(w=>s.includes(w))).slice(0,3);
+    answer+=matched.length?matched.join('. ')+'.':best.content.slice(0,400);
+  }else if(best.description)answer+=best.description;
+  else answer+='افتح الملف وحتلقى الشرح فيهو.';
+  box.innerHTML=answer.replace(/\n/g,'<br>')+
+    `<button onclick="openMaterial(${materials.indexOf(best)})">قراءة الملف داخل التطبيق</button>`;
 }
 
 function lectureRowHtml(x){
   return `<div class="lecture-row">
     <div class="lecture-time">${x.from}<br>${x.to}</div>
-    <div class="lecture-info">
-      <b>${x.subject || 'محاضرة'}</b>
-      <small>${x.hall ? '📍 ' + x.hall : ''}</small>
-    </div>
-  </div>`;
+    <div class="lecture-info"><b>${x.subject||'محاضرة'}</b>
+    <small>${x.hall?'📍 '+x.hall:''}</small></div></div>`;
+}
+function drawNextLecture(lectures){
+  const box=document.getElementById('nextLecture');
+  const now=new Date();let best=null;
+  for(let add=0;add<8;add++){
+    const day=(now.getDay()+add)%7;
+    lectures.filter(x=>x.day===day).forEach(x=>{
+      const [h,m]=x.from.split(':').map(Number);
+      const when=new Date(now);when.setDate(now.getDate()+add);when.setHours(h,m,0,0);
+      if(when>now&&(!best||when<best.when))best={...x,when};
+    });
+  }
+  if(!best){box.style.display='none';return;}
+  const diff=best.when-now;
+  const days=Math.floor(diff/86400000);
+  const hours=Math.floor(diff%86400000/3600000);
+  const mins=Math.floor(diff%3600000/60000);
+  const remain=days?'بعد '+days+' يوم و '+hours+' ساعة'
+    :hours?'بعد '+hours+' ساعة و '+mins+' دقيقة':'بعد '+mins+' دقيقة';
+  box.style.display='block';
+  box.innerHTML='⏰ المحاضرة الجاية<br><span class="big">'+best.subject+'</span><br>'+
+    DAY_NAMES[best.when.getDay()]+' الساعة '+best.from+
+    (best.hall?' • '+best.hall:'')+'<br><b>'+remain+'</b>';
+}
+function drawExamCount(exam){
+  const box=document.getElementById('examCount');
+  if(!exam||!exam.date){box.style.display='none';return;}
+  const target=new Date(exam.date+'T00:00:00');
+  const today=new Date();today.setHours(0,0,0,0);
+  const days=Math.round((target-today)/86400000);
+  box.style.display='block';
+  box.innerHTML=days>0
+    ?'📝 '+(exam.name||'الامتحانات')+'<br><span class="big">'+days+'</span> يوم باقي<br>يوم '+exam.date
+    :days===0?'📝 '+(exam.name||'الامتحانات')+' الليلة، بالتوفيق 💪'
+    :'📝 '+(exam.name||'الامتحانات')+' بدت، بالتوفيق 💪';
 }
 
 async function loadStats(){
-  const s = me();
-  if(!s) return;
+  const s=me();if(!s)return;
   try{
-    const [settings, cancelledSnap, sessionsSnap,
-           surpriseSnap, newsSnap, attSnap] = await Promise.all([
-      db.collection('settings').doc('schedule').get(),
-      db.collection('cancelledLectures').get(),
-      db.collection('sessions').get(),
-      db.collection('surpriseLectures').get(),
-      db.collection('news').get(),
-      db.collection('attendance').where('uid','==',s.uid).get()
-    ]);
-    const data = settings.exists ? settings.data() : {};
-    const lectures = (data.lectures || [])
-      .slice().sort((a,b) => a.day - b.day ||
-        (a.from || '').localeCompare(b.from || ''));
-    const cancelled = cancelledSnap.docs.map(d => d.id);
-    const sessionDays = sessionsSnap.docs.map(d => d.id)
-      .filter(day => day <= todayKey && !cancelled.includes(day))
-      .sort();
-    const surprises = surpriseSnap.docs.map(d => d.data())
-      .filter(x => x.day >= todayKey)
-      .sort((a,b) => a.day.localeCompare(b.day));
-    const news = newsSnap.docs.map(d => d.data())
-      .sort((a,b) => (b.day || '').localeCompare(a.day || ''))
-      .slice(0,3);
-
-    document.getElementById('newsBox').innerHTML =
-      news.map(n => `<div class="news-item">
-          <b>📰 ${n.title}</b>
-          <small>${n.author || 'الإدارة'} • ${n.day || ''}</small>
-          ${n.body}
-        </div>`).join('');
-
-    const alertBox = document.getElementById('surpriseAlert');
+    const [settings,cancelledSnap,sessionsSnap,surpriseSnap,newsSnap,attSnap,examDoc]=
+      await Promise.all([
+        db.collection('settings').doc('schedule').get(),
+        db.collection('cancelledLectures').get(),
+        db.collection('sessions').get(),
+        db.collection('surpriseLectures').get(),
+        db.collection('news').get(),
+        db.collection('attendance').where('uid','==',s.uid).get(),
+        db.collection('settings').doc('exam').get()
+      ]);
+    drawExamCount(examDoc.exists?examDoc.data():null);
+    const data=settings.exists?settings.data():{};
+    const lectures=(data.lectures||[]).slice()
+      .sort((a,b)=>a.day-b.day||(a.from||'').localeCompare(b.from||''));
+    drawNextLecture(lectures);
+    const cancelled=cancelledSnap.docs.map(d=>d.id);
+    const sessionMap={};
+    sessionsSnap.docs.forEach(d=>sessionMap[d.id]=d.data());
+    const sessionDays=Object.keys(sessionMap)
+      .filter(day=>day<=todayKey&&!cancelled.includes(day)).sort();
+    const surprises=surpriseSnap.docs.map(d=>d.data())
+      .filter(x=>x.day>=todayKey).sort((a,b)=>a.day.localeCompare(b.day));
+    const news=newsSnap.docs.map(d=>d.data())
+      .sort((a,b)=>(b.day||'').localeCompare(a.day||'')).slice(0,3);
+    document.getElementById('newsBox').innerHTML=news.map(n=>
+      `<div class="news-item"><b>📰 ${n.title}</b>
+       <small>${n.author||'الإدارة'} • ${n.day||''}</small>${n.body}</div>`).join('');
+    const alertBox=document.getElementById('surpriseAlert');
     if(surprises.length){
-      const x = surprises[0];
-      alertBox.style.display = 'block';
-      alertBox.textContent =
-        '⚡ تنبيه محاضرة مفاجئة: يوم ' + x.day +
-        ' الساعة ' + x.time + (x.note ? ' • ' + x.note : '');
-    }else{
-      alertBox.style.display = 'none';
-    }
+      const x=surprises[0];alertBox.style.display='block';
+      alertBox.textContent='⚡ تنبيه محاضرة مفاجئة: يوم '+x.day+' الساعة '+x.time+(x.note?' • '+x.note:'');
+    }else alertBox.style.display='none';
 
-    const attendance = {};
-    attSnap.docs.forEach(d => attendance[d.data().day] = d.data());
-    const pendingDays = getQueue('pendingAttendance')
-      .filter(x => x.uid === s.uid).map(x => x.day);
-
-    let attended = 0, absent = 0;
-    const history = sessionDays.slice().reverse().map(key => {
-      const d = new Date(key + 'T00:00:00');
-      let status, cls;
-      if(attendance[key] || pendingDays.includes(key)){
-        status = attendance[key] ? 'حاضر' : 'حاضر، بيترفع';
-        cls = 'present'; attended++;
-      }else if(key < todayKey){
-        status = 'غائب'; cls = 'absent'; absent++;
-      }else{
-        status = 'اليوم'; cls = 'cancelled';
-      }
-      return {day:DAY_NAMES[d.getDay()], key, status, cls};
+    const attendance={};
+    attSnap.docs.forEach(d=>attendance[d.data().day]=d.data());
+    const pendingDays=getQueue('pendingAttendance').filter(x=>x.uid===s.uid).map(x=>x.day);
+    let attended=0,absent=0;
+    const bySubject={};
+    const history=sessionDays.slice().reverse().map(key=>{
+      const d=new Date(key+'T00:00:00');
+      const subject=(sessionMap[key]&&sessionMap[key].subject)||'عام';
+      bySubject[subject]=bySubject[subject]||{attended:0,absent:0};
+      let status,cls;
+      if(attendance[key]||pendingDays.includes(key)){
+        status=attendance[key]?'حاضر':'حاضر، بيترفع';cls='present';
+        attended++;bySubject[subject].attended++;
+      }else if(key<todayKey){
+        status='غائب';cls='absent';absent++;bySubject[subject].absent++;
+      }else{status='اليوم';cls='cancelled';}
+      return {day:DAY_NAMES[d.getDay()],key,subject,status,cls};
     });
+    const total=attended+absent;
+    const percent=total?Math.round(attended*100/total):0;
+    document.getElementById('attendedNum').textContent=attended;
+    document.getElementById('absentNum').textContent=absent;
+    document.getElementById('totalNum').textContent=total;
+    document.getElementById('percentNum').textContent=percent+'%';
+    const warning=document.getElementById('attendanceWarning');
+    if(total>=4&&percent<75){
+      warning.style.display='block';
+      warning.textContent='⚠️ انتبه: نسبة حضورك '+percent+'%، أقل من 75%، ما تغيب تاني عشان ما تتحرم';
+    }else warning.style.display='none';
 
-    const total = attended + absent;
-    document.getElementById('attendedNum').textContent = attended;
-    document.getElementById('absentNum').textContent = absent;
-    document.getElementById('totalNum').textContent = total;
-    document.getElementById('percentNum').textContent =
-      (total ? Math.round(attended * 100 / total) : 0) + '%';
+    const subjectNames=Object.keys(bySubject);
+    document.getElementById('subjectAttendance').innerHTML=subjectNames.length
+      ?subjectNames.map(subject=>{
+        const x=bySubject[subject];
+        const t=x.attended+x.absent;
+        const p=t?Math.round(x.attended*100/t):0;
+        return `<div class="item"><b>${subject}</b>
+          <small>✅ حضر: ${x.attended} | ❌ غاب: ${x.absent} | النسبة: ${p}%</small>
+          <div class="progress-line"><div style="width:${p}%;
+            ${p<75?'background:linear-gradient(90deg,#e53935,#ff7b8a)':''}"></div></div>
+        </div>`;
+      }).join('')
+      :"<p style='text-align:center'>لسه ما في حضور مفعّل بمادة محددة</p>";
 
-    const today = new Date();
-    const todaysLectures =
-      lectures.filter(x => x.day === today.getDay());
-    document.getElementById('todayLectures').innerHTML =
-      todaysLectures.length
-        ? `<div class="day-card today">
-             <div class="day-title">
-               <span>${DAY_NAMES[today.getDay()]}</span>
-               <span class="today-badge">الليلة</span>
-             </div>
-             ${todaysLectures.map(lectureRowHtml).join('')}
-           </div>`
-        : `<div class="box" style="text-align:center">
-             الليلة ما عندك محاضرات 🎉</div>`;
+    const today=new Date();
+    const todaysLectures=lectures.filter(x=>x.day===today.getDay());
+    document.getElementById('todayLectures').innerHTML=todaysLectures.length
+      ?`<div class="day-card today"><div class="day-title">
+          <span>${DAY_NAMES[today.getDay()]}</span><span class="today-badge">الليلة</span></div>
+          ${todaysLectures.map(lectureRowHtml).join('')}</div>`
+      :`<div class="box" style="text-align:center">الليلة ما عندك محاضرات 🎉</div>`;
+    const daysWithLectures=[...new Set(lectures.map(x=>x.day))].sort();
+    document.getElementById('schedule').innerHTML=daysWithLectures.length
+      ?daysWithLectures.map(day=>`
+        <div class="day-card ${day===today.getDay()?'today':''}">
+          <div class="day-title"><span>${DAY_NAMES[day]}</span>
+          ${day===today.getDay()?'<span class="today-badge">الليلة</span>':''}</div>
+          ${lectures.filter(x=>x.day===day).map(lectureRowHtml).join('')}
+        </div>`).join('')
+      :`<div class="box" style="text-align:center">لسه ما اتحدد الجدول من الإدارة</div>`;
 
-    const daysWithLectures =
-      [...new Set(lectures.map(x => x.day))].sort();
-    document.getElementById('schedule').innerHTML =
-      daysWithLectures.length
-        ? daysWithLectures.map(day => `
-            <div class="day-card ${day === today.getDay() ? 'today' : ''}">
-              <div class="day-title">
-                <span>${DAY_NAMES[day]}</span>
-                ${day === today.getDay()
-                  ? '<span class="today-badge">الليلة</span>' : ''}
-              </div>
-              ${lectures.filter(x => x.day === day)
-                .map(lectureRowHtml).join('')}
-            </div>`).join('')
-        : `<div class="box" style="text-align:center">
-             لسه ما اتحدد الجدول من الإدارة</div>`;
+    const statusBox=document.getElementById('todayStatus');
+    if(cancelled.includes(todayKey))
+      statusBox.textContent='حالة حضور اليوم: محاضرة الليلة ملغية ⛔';
+    else if(attendance[todayKey])
+      statusBox.textContent='حالة حضور اليوم: تم تسجيل حضورك اليوم • الساعة '+(attendance[todayKey].time||'');
+    else if(pendingDays.includes(todayKey))
+      statusBox.textContent='حالة حضور اليوم: حضورك محفوظ وبيترفع في الخلفية ⏳';
+    else if(sessionDays.includes(todayKey))
+      statusBox.textContent='حالة حضور اليوم: الحضور مفعل'+
+        (sessionMap[todayKey].subject?' لمادة '+sessionMap[todayKey].subject:'')+
+        '، لسه ما سجلت حضورك';
+    else statusBox.textContent='حالة حضور اليوم: الإدارة لسه ما فعلت حضور الليلة';
 
-    const statusBox = document.getElementById('todayStatus');
-    if(cancelled.includes(todayKey)){
-      statusBox.textContent = 'حالة حضور اليوم: محاضرة الليلة ملغية ⛔';
-    }else if(attendance[todayKey]){
-      statusBox.textContent =
-        'حالة حضور اليوم: تم تسجيل حضورك اليوم • الساعة ' +
-        (attendance[todayKey].time || '');
-    }else if(pendingDays.includes(todayKey)){
-      statusBox.textContent =
-        'حالة حضور اليوم: حضورك محفوظ وبيترفع في الخلفية ⏳';
-    }else if(sessionDays.includes(todayKey)){
-      statusBox.textContent =
-        'حالة حضور اليوم: الحضور مفعل، لسه ما سجلت حضورك';
-    }else{
-      statusBox.textContent =
-        'حالة حضور اليوم: الإدارة لسه ما فعلت حضور الليلة';
-    }
-
-    document.getElementById('history').innerHTML = history.length
-      ? history.map(h =>
-          `<tr><td>${h.day}</td><td>${h.key}</td>
-           <td><span class="badge ${h.cls}">${h.status}</span></td></tr>`
-        ).join('')
-      : '<tr><td colspan="3">ما في أيام حضور مفعلة لسه</td></tr>';
+    document.getElementById('history').innerHTML=history.length
+      ?history.map(h=>`<tr><td>${h.day}</td><td>${h.key}</td><td>${h.subject}</td>
+          <td><span class="badge ${h.cls}">${h.status}</span></td></tr>`).join('')
+      :'<tr><td colspan="4">ما في أيام حضور مفعلة لسه</td></tr>';
   }catch(e){
-    document.getElementById('todayStatus').textContent =
-      'الشبكة ضعيفة، بياناتك المحفوظة حتترفع براها';
+    document.getElementById('todayStatus').textContent='الشبكة ضعيفة، بياناتك المحفوظة حتترفع براها';
   }
 }
 
-function showResult(text, ok){
-  const r = document.getElementById('result');
-  r.textContent = text;
-  r.className = ok ? 'result-ok' : 'result-err';
-  if(ok && navigator.vibrate) navigator.vibrate(180);
+function showResult(text,ok){
+  const r=document.getElementById('result');
+  r.textContent=text;r.className=ok?'result-ok':'result-err';
+  if(ok&&navigator.vibrate)navigator.vibrate(180);
 }
 function record(code){
-  if(code.trim() !== CODE)
-    return showResult('الكود ده ما صحيح أو بتاع يوم تاني', false);
-  const s = me();
-  const queue = getQueue('pendingAttendance');
-  if(queue.some(x => x.uid === s.uid && x.day === todayKey)){
-    return showResult('حضورك محفوظ أصلاً وبيترفع في الخلفية ✓', true);
-  }
-  queue.push({
-    name:s.name, uid:s.uid, phone:s.phone,
-    department:s.department, day:todayKey,
-    time:new Date().toLocaleTimeString('ar-EG')
-  });
-  setQueue('pendingAttendance', queue);
-  showResult(navigator.onLine
-    ? 'تم حفظ حضورك، بيترفع هسي في الخلفية ✓'
-    : 'تم حفظ حضورك في تلفونك، حيترفع أول ما الشبكة ترجع ✓', true);
+  if(code.trim()!==CODE)return showResult('الكود ده ما صحيح أو بتاع يوم تاني',false);
+  const s=me();
+  const queue=getQueue('pendingAttendance');
+  if(queue.some(x=>x.uid===s.uid&&x.day===todayKey))
+    return showResult('حضورك محفوظ أصلاً وبيترفع في الخلفية ✓',true);
+  queue.push({name:s.name,uid:s.uid,phone:s.phone,department:s.department,
+    day:todayKey,time:new Date().toLocaleTimeString('ar-EG')});
+  setQueue('pendingAttendance',queue);
+  showResult(navigator.onLine?'تم حفظ حضورك، بيترفع هسي في الخلفية ✓'
+    :'تم حفظ حضورك في تلفونك، حيترفع أول ما الشبكة ترجع ✓',true);
   syncPending();
 }
 async function startScan(){
-  const btn = document.getElementById('scanBtn');
-  const stopBtn = document.getElementById('stopScanBtn');
+  const btn=document.getElementById('scanBtn');
+  const stopBtn=document.getElementById('stopScanBtn');
   try{
-    btn.disabled = true;
-    btn.textContent = 'الكاميرا شغالة، وجّهها للكود...';
-    stopBtn.style.display = 'block';
-    scanner = new Html5Qrcode('reader');
-    await scanner.start({facingMode:'environment'},
-      {fps:10, qrbox:250},
-      async code => {
-        await stopScan();
-        record(code);
-      }, () => {});
+    btn.disabled=true;btn.textContent='الكاميرا شغالة، وجّهها للكود...';
+    stopBtn.style.display='block';
+    scanner=new Html5Qrcode('reader');
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:250},
+      async code=>{await stopScan();record(code);},()=>{});
   }catch(e){
-    btn.disabled = false;
-    btn.textContent = 'فتح ماسح QR';
-    stopBtn.style.display = 'none';
-    showResult('ما قدرنا نفتح الكاميرا، اسمح ليها من المتصفح', false);
+    btn.disabled=false;btn.textContent='فتح ماسح QR';stopBtn.style.display='none';
+    showResult('ما قدرنا نفتح الكاميرا، اسمح ليها من المتصفح',false);
   }
 }
 async function stopScan(){
-  const btn = document.getElementById('scanBtn');
-  const stopBtn = document.getElementById('stopScanBtn');
-  try{ if(scanner) await scanner.stop(); }catch(e){}
-  scanner = null;
-  btn.disabled = false;
-  btn.textContent = 'فتح ماسح QR';
-  stopBtn.style.display = 'none';
+  const btn=document.getElementById('scanBtn');
+  const stopBtn=document.getElementById('stopScanBtn');
+  try{if(scanner)await scanner.stop();}catch(e){}
+  scanner=null;btn.disabled=false;btn.textContent='فتح ماسح QR';
+  stopBtn.style.display='none';
 }
-document.getElementById('file').onchange = async e => {
-  const f = e.target.files[0];
-  if(!f) return;
-  try{
-    record(await new Html5Qrcode('fileReader').scanFile(f,false));
-  }catch(err){
-    showResult('ما قدرنا نقرأ الكود من الصورة', false);
-  }
+document.getElementById('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{record(await new Html5Qrcode('fileReader').scanFile(f,false));}
+  catch(err){showResult('ما قدرنا نقرأ الكود من الصورة',false);}
 };
 
-if(me()){
-  showMain();
-}else{
-  showAuth('login');
-}
+if(me())showMain();else showAuth('login');
 </script>
 </body>
 </html>
