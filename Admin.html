@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نبض 26 | الإدارة</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050f1f">
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -62,6 +64,11 @@
     border-radius:18px;padding:19px 10px;text-align:center;cursor:pointer}
   .stat .num{font-size:29px;font-weight:bold;margin-bottom:6px}
   .stat .label{color:#c6d7ec;font-size:14px}
+  .menu-card{background:linear-gradient(145deg,#102a49,#0b1e38);
+    border:1px solid rgba(100,181,246,.35);border-radius:20px;
+    padding:22px 12px;text-align:center;cursor:pointer;line-height:1.7}
+  .menu-card .icon{font-size:36px;display:block;margin-bottom:7px}
+  .menu-card small{color:#90caf9;display:block}
   .green-text{color:#35e0a1}.red-text{color:#ff7b8a}
   .blue-text{color:#64b5f6}.yellow-text{color:#ffd54f}
   .periods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -113,6 +120,8 @@
       <input id="loginUid" placeholder="الرقم الجامعي" inputmode="numeric">
       <input id="loginPassword" type="password" placeholder="كلمة السر">
       <button onclick="adminLogin()">تسجيل الدخول</button>
+      <button class="green" id="adminFingerprintBtn" style="display:none"
+        onclick="unlockAdminFingerprint()">👆 الدخول بالبصمة</button>
       <button class="alt" onclick="location.href='index.html'">
         الرجوع للرابط الموحد</button>
       <p id="loginMsg"></p>
@@ -336,14 +345,36 @@
     </div>
 
     <div class="page" id="page-more">
-      <div class="section-title">💬 الشكاوى</div>
+      <div class="section-title">المزيد</div>
+      <div class="grid">
+        <div class="menu-card" onclick="goSection('moreComplaints')">
+          <span class="icon">💬</span><b>الشكاوى</b>
+          <small id="menuComplaints">رسائل الطلاب</small></div>
+        <div class="menu-card" onclick="goSection('moreNews')">
+          <span class="icon">📰</span><b>نشر خبر</b>
+          <small>إعلان للطلاب</small></div>
+        <div class="menu-card" onclick="goSection('moreFriends')">
+          <span class="icon">🤝</span><b>الصداقات</b>
+          <small>منو صديق منو</small></div>
+        <div class="menu-card" onclick="goSection('moreAdmins')">
+          <span class="icon">👑</span><b>الأدمنات</b>
+          <small>صلاحيات الإدارة</small></div>
+        <div class="menu-card" onclick="goSection('moreLogs')">
+          <span class="icon">🧾</span><b>سجل التغييرات</b>
+          <small>منو عمل شنو</small></div>
+        <div class="menu-card" onclick="goSection('moreAccount')">
+          <span class="icon">⚙️</span><b>حسابي</b>
+          <small>بصمة وكلمة سر</small></div>
+      </div>
+
+      <div class="section-title" id="moreComplaints">💬 الشكاوى</div>
       <div class="box">
         <button onclick="loadComplaints()">تحديث الشكاوى</button>
         <p class="count" id="complaintsCount"></p>
         <div id="complaintsList"></div>
       </div>
 
-      <div class="section-title">📰 نشر خبر للطلاب</div>
+      <div class="section-title" id="moreNews">📰 نشر خبر للطلاب</div>
       <div class="box">
         <input id="newsTitle" placeholder="عنوان الخبر">
         <textarea id="newsBody" rows="4"
@@ -352,24 +383,30 @@
         <div id="newsList"></div>
       </div>
 
-      <div class="section-title">🤝 الصداقات</div>
+      <div class="section-title" id="moreFriends">🤝 الصداقات</div>
       <div class="box">
         <button onclick="loadFriendships()">تحديث الصداقات</button>
         <p class="count" id="friendshipsCount"></p>
         <div id="friendshipsList"></div>
       </div>
 
-      <div class="section-title">👑 الأدمنات</div>
+      <div class="section-title" id="moreAdmins">👑 الأدمنات</div>
       <div class="box"><div id="adminsList"></div></div>
 
-      <div class="section-title">سجل التغييرات</div>
+      <div class="section-title" id="moreLogs">🧾 سجل التغييرات</div>
       <div class="box">
         <button onclick="loadLogs()">تحديث السجل</button>
         <div id="logsList"></div>
       </div>
 
-      <div class="section-title">حسابي</div>
+      <div class="section-title" id="moreAccount">⚙️ حسابي</div>
       <div class="box">
+        <button class="green" id="enableAdminFingerprintBtn"
+          onclick="enableAdminFingerprint()">
+          👆 تفعيل الدخول بالبصمة في الجهاز ده</button>
+        <button class="alt" id="disableAdminFingerprintBtn"
+          style="display:none" onclick="disableAdminFingerprint()">
+          إيقاف البصمة</button>
         <input id="newAdminPassword" type="password"
           placeholder="كلمة سر جديدة لحسابي">
         <button onclick="changeMyPassword()">تغيير كلمة سري</button>
@@ -399,6 +436,9 @@
 </nav>
 
 <script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 firebase.initializeApp({
   apiKey: "AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
   authDomain: "pluse-26.firebaseapp.com",
@@ -439,6 +479,10 @@ let report = [], admins = [], materials = [], homeworks = [];
 let period = 'week', todaySession = false, cardScanner = null;
 let dashboardTimer = null;
 
+function goSection(id){
+  document.getElementById(id)
+    .scrollIntoView({behavior:'smooth'});
+}
 function appwriteFileUrl(fileId){
   return 'https://fra.cloud.appwrite.io/v1/storage/buckets/' +
     BUCKET_ID + '/files/' + fileId +
@@ -516,6 +560,96 @@ async function adminLogin(){
   }
 }
 
+function bufferToBase64(buffer){
+  return btoa(String.fromCharCode(...new Uint8Array(buffer)));
+}
+function base64ToBuffer(base64){
+  return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+}
+async function enableAdminFingerprint(){
+  if(!window.PublicKeyCredential)
+    return alert('جهازك أو متصفحك ما بدعم البصمة في المواقع');
+  try{
+    const credential = await navigator.credentials.create({
+      publicKey:{
+        challenge:crypto.getRandomValues(new Uint8Array(32)),
+        rp:{name:'Pulse 26 Admin', id:location.hostname},
+        user:{
+          id:new TextEncoder().encode('admin-' + currentAdmin.uid),
+          name:currentAdmin.uid,
+          displayName:currentAdmin.name
+        },
+        pubKeyCredParams:[
+          {type:'public-key', alg:-7},
+          {type:'public-key', alg:-257}
+        ],
+        authenticatorSelection:{
+          authenticatorAttachment:'platform',
+          userVerification:'required',
+          residentKey:'preferred'
+        },
+        timeout:60000
+      }
+    });
+    localStorage.setItem('adminFingerprintCredential',
+      bufferToBase64(credential.rawId));
+    updateAdminFingerprintButtons();
+    alert('اتفعلت بصمة الأدمن ✅');
+  }catch(e){
+    alert('ما اتفعلت البصمة، يمكن لغيتها أو جهازك ما بدعمها');
+  }
+}
+function disableAdminFingerprint(){
+  localStorage.removeItem('adminFingerprintCredential');
+  updateAdminFingerprintButtons();
+  alert('اتوقفت بصمة الأدمن في الجهاز ده');
+}
+function updateAdminFingerprintButtons(){
+  const enabled =
+    !!localStorage.getItem('adminFingerprintCredential');
+  const enableBtn =
+    document.getElementById('enableAdminFingerprintBtn');
+  const disableBtn =
+    document.getElementById('disableAdminFingerprintBtn');
+  const loginBtn =
+    document.getElementById('adminFingerprintBtn');
+  if(enableBtn) enableBtn.style.display = enabled ? 'none' : 'block';
+  if(disableBtn) disableBtn.style.display = enabled ? 'block' : 'none';
+  if(loginBtn) loginBtn.style.display =
+    enabled && localStorage.getItem('pulseAdmin') ? 'block' : 'none';
+}
+async function unlockAdminFingerprint(){
+  const credentialId =
+    localStorage.getItem('adminFingerprintCredential');
+  const saved = localStorage.getItem('pulseAdmin');
+  const msg = document.getElementById('loginMsg');
+  if(!credentialId || !saved){
+    msg.style.color = '#ff8fa0';
+    msg.textContent = 'ادخل بكلمة السر أولاً وفعل البصمة من حسابي';
+    return;
+  }
+  try{
+    await navigator.credentials.get({
+      publicKey:{
+        challenge:crypto.getRandomValues(new Uint8Array(32)),
+        rpId:location.hostname,
+        allowCredentials:[{
+          type:'public-key',
+          id:base64ToBuffer(credentialId),
+          transports:['internal']
+        }],
+        userVerification:'required',
+        timeout:60000
+      }
+    });
+    currentAdmin = JSON.parse(saved);
+    enterApp();
+  }catch(e){
+    msg.style.color = '#ff8fa0';
+    msg.textContent = 'البصمة ما اتعرفت، ادخل بكلمة السر';
+  }
+}
+
 function enterApp(){
   localStorage.setItem('pulseAdmin', JSON.stringify(currentAdmin));
   document.getElementById('login').style.display = 'none';
@@ -524,6 +658,7 @@ function enterApp(){
   document.getElementById('adminHello').textContent =
     'أهلاً ' + currentAdmin.name +
     (currentAdmin.role === 'super' ? ' • الأدمن الرئيسي 👑' : ' • أدمن');
+  updateAdminFingerprintButtons();
   loadSchedule();
   loadCancellations();
   loadSurprises();
@@ -603,6 +738,8 @@ async function loadDashboard(){
       sessionDoc.exists ? 'مفعل ✅' : 'لسه';
     document.getElementById('dashComplaints').textContent =
       complaintsSnap.size;
+    document.getElementById('menuComplaints').textContent =
+      complaintsSnap.size + ' رسالة';
     document.getElementById('dashFriendRequests').textContent =
       requestsSnap.docs.filter(d => d.data().status === 'pending').length;
     document.getElementById('dashStudents').textContent =
@@ -1503,6 +1640,7 @@ async function loadLogs(){
   }catch(e){}
 }
 
+updateAdminFingerprintButtons();
 try{
   const savedAdmin = localStorage.getItem('pulseAdmin');
   if(savedAdmin){
