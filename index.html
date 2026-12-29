@@ -8,34 +8,44 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
-  body{margin:0;background:#071426;color:#fff;padding:18px 14px 30px}
-  .wrap{max-width:520px;margin:auto}
-  .avatar{width:92px;height:92px;border-radius:50%;margin:8px auto 8px;
-    background:linear-gradient(145deg,#2196f3,#0d47a1);
+  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#050f1f;color:#fff;padding:0 14px 96px}
+  .wrap{max-width:560px;margin:auto}
+  .hero{background:linear-gradient(135deg,#0d47a1,#1e88e5 55%,#00acc1);
+    border-radius:0 0 30px 30px;padding:26px 18px 22px;margin:0 -14px 18px;
+    text-align:center;box-shadow:0 12px 35px rgba(30,136,229,.35)}
+  .avatar{width:92px;height:92px;border-radius:50%;margin:0 auto 8px;
+    background:rgba(255,255,255,.16);border:3px solid rgba(255,255,255,.6);
     display:flex;align-items:center;justify-content:center;
-    font-size:42px;font-weight:bold;box-shadow:0 0 35px rgba(33,150,243,.55);
-    overflow:hidden;cursor:pointer}
+    font-size:42px;font-weight:bold;overflow:hidden;cursor:pointer}
   .avatar img{width:100%;height:100%;object-fit:cover}
-  .photo-hint{text-align:center;color:#90caf9;font-size:13px;margin:0 0 12px}
-  h1{text-align:center;font-size:25px;margin:8px 0 6px;line-height:1.5}
-  .subtitle{text-align:center;color:#9db8d6;margin:0 0 24px}
+  .photo-hint{color:#d6e9ff;font-size:13px;margin:0 0 8px}
+  h1{font-size:25px;margin:6px 0 4px;line-height:1.5}
+  .subtitle{color:#d6e9ff;margin:0;font-size:14px}
+  .page{display:none}
+  .page.active{display:block;animation:pageIn .28s ease}
+  @keyframes pageIn{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  .section-title{font-size:20px;font-weight:bold;margin:24px 0 12px;
+    border-right:5px solid #29b6f6;padding-right:10px}
+  .box{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
+    border-radius:20px;padding:17px;line-height:1.9;
+    box-shadow:0 8px 24px rgba(0,0,0,.25)}
   .info-row{display:flex;justify-content:space-between;gap:16px;
-    padding:15px 2px;border-bottom:1px solid rgba(255,255,255,.09)}
+    padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
   .info-row span{color:#9db8d6}
-  .section-title{font-size:21px;font-weight:bold;margin:28px 0 14px;
-    border-right:5px solid #2196f3;padding-right:10px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .stat{background:#0d213d;border:1px solid rgba(80,150,230,.35);
-    border-radius:18px;padding:22px 10px;text-align:center}
-  .stat .num{font-size:34px;font-weight:bold;margin-bottom:8px}
-  .stat .label{color:#c6d7ec}
+  .stat{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
+    border-radius:18px;padding:20px 10px;text-align:center}
+  .stat .num{font-size:33px;font-weight:bold;margin-bottom:7px}
+  .stat .label{color:#c6d7ec;font-size:14px}
   .green{color:#35e0a1}.red{color:#ff7b8a}.blue{color:#64b5f6}
-  .box{background:#0d213d;border:1px solid rgba(80,150,230,.35);
-    border-radius:18px;padding:17px;line-height:1.9}
   .alert{display:none;background:rgba(255,193,7,.14);
     border:1px solid rgba(255,193,7,.55);color:#ffe082;
-    border-radius:18px;padding:17px;line-height:1.9;margin-bottom:16px;
+    border-radius:18px;padding:16px;line-height:1.9;margin-bottom:14px;
     font-weight:bold;text-align:center}
   .news-item{background:rgba(33,150,243,.13);
     border:1px solid rgba(33,150,243,.45);border-radius:16px;
@@ -43,13 +53,14 @@
   .news-item small{color:#90caf9;display:block}
   .sync{display:none;background:rgba(33,150,243,.14);
     border:1px solid rgba(33,150,243,.5);color:#90caf9;
-    border-radius:15px;padding:13px;margin-bottom:16px;
+    border-radius:15px;padding:13px;margin-bottom:14px;
     font-weight:bold;text-align:center}
   input,select,textarea,button{width:100%;padding:15px;margin:8px 0;
     border-radius:15px;border:none;font-size:16px}
   input,select,textarea{background:#fff;color:#123;outline:none}
   button{background:linear-gradient(90deg,#1e88e5,#29b6f6);
-    color:#fff;font-weight:bold;cursor:pointer}
+    color:#fff;font-weight:bold;cursor:pointer;transition:transform .12s}
+  button:active{transform:scale(.98)}
   button:disabled{opacity:.55}
   .alt{background:#102a49;border:1px solid rgba(100,181,246,.35)}
   .danger{background:#3a1724;color:#ff8fa0;
@@ -74,14 +85,15 @@
   .present{background:rgba(0,200,120,.16);color:#35e0a1}
   .absent{background:rgba(255,80,100,.16);color:#ff8fa0}
   .cancelled{background:rgba(255,193,7,.16);color:#ffd54f}
-  .item{background:rgba(255,255,255,.055);border-radius:15px;
+  .item{background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,255,255,.07);border-radius:16px;
     padding:14px;margin:10px 0;line-height:1.8}
   .item small{color:#bcd7f5;display:block}
   .subject-head{display:flex;justify-content:space-between;align-items:center;
     cursor:pointer;font-weight:bold;font-size:17px}
   .subject-body{display:none;margin-top:8px}
-  .subject-body.open{display:block}
-  .type-title{color:#64b5f6;font-weight:bold;margin-top:12px}
+  .subject-body.open{display:block;animation:pageIn .22s ease}
+  .type-title{color:#64b5f6;font-weight:bold;margin-top:14px}
   .friend-row{display:flex;align-items:center;gap:12px}
   .friend-avatar{width:52px;height:52px;border-radius:50%;flex:none;
     background:linear-gradient(145deg,#2196f3,#0d47a1);
@@ -100,6 +112,14 @@
   #assistantAnswer{display:none;background:rgba(0,200,120,.1);
     border:1px solid rgba(0,200,120,.4);border-radius:15px;
     padding:14px;margin-top:10px;line-height:1.9}
+  .bottom-nav{position:fixed;bottom:0;right:0;left:0;z-index:20;
+    background:rgba(7,20,38,.97);border-top:1px solid rgba(100,181,246,.3);
+    display:grid;grid-template-columns:repeat(5,1fr);
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+  .bottom-nav button{background:none;margin:0;padding:7px 2px;
+    font-size:13px;color:#9db8d6;border-radius:13px}
+  .bottom-nav button span{display:block;font-size:21px;margin-bottom:2px}
+  .bottom-nav button.active{background:rgba(33,150,243,.2);color:#fff}
   .footer{text-align:center;color:#7f9cbd;margin-top:24px;font-size:13px}
   #registerMsg{text-align:center;font-weight:bold}
   #viewer{display:none;position:fixed;inset:0;z-index:50;
@@ -120,164 +140,202 @@
 <div class="wrap">
 
   <div id="register">
-    <div class="avatar">P</div>
-    <h1>نبض 26</h1>
-    <p class="subtitle">PULSE 26 • سجل بياناتك مرة واحدة للدخول</p>
-    <input id="name" placeholder="الاسم الكامل">
-    <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric">
-    <input id="phone" placeholder="رقم الهاتف، 10 أرقام"
-      inputmode="numeric" maxlength="10">
-    <select id="department">
-      <option value="">اختر التخصص</option>
-      <option>علوم الحاسوب</option>
-      <option>تقنية المعلومات</option>
-      <option>نظم المعلومات</option>
-      <option>إحصاء</option>
-      <option>رياضيات</option>
-      <option>أخرى</option>
-    </select>
-    <input id="password" type="password"
-      placeholder="كلمة سر اختيارية للدخول من تلفون تاني">
-    <button id="registerBtn" onclick="saveStudent()">حفظ والدخول</button>
-    <p id="registerMsg"></p>
+    <div class="hero">
+      <div class="avatar">P</div>
+      <h1>نبض 26</h1>
+      <p class="subtitle">PULSE 26 • سجل بياناتك مرة واحدة للدخول</p>
+    </div>
+    <div class="box">
+      <input id="name" placeholder="الاسم الكامل">
+      <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric">
+      <input id="phone" placeholder="رقم الهاتف، 10 أرقام"
+        inputmode="numeric" maxlength="10">
+      <select id="department">
+        <option value="">اختر التخصص</option>
+        <option>علوم الحاسوب</option>
+        <option>تقنية المعلومات</option>
+        <option>نظم المعلومات</option>
+        <option>إحصاء</option>
+        <option>رياضيات</option>
+        <option>أخرى</option>
+      </select>
+      <input id="password" type="password"
+        placeholder="كلمة سر اختيارية للدخول من تلفون تاني">
+      <button id="registerBtn" onclick="saveStudent()">حفظ والدخول</button>
+      <p id="registerMsg"></p>
+    </div>
   </div>
 
   <div id="main" style="display:none">
-    <div class="avatar" id="myAvatar"
-      onclick="document.getElementById('photoFile').click()">P</div>
-    <p class="photo-hint">اضغط الصورة عشان ترفع صورتك</p>
-    <input type="file" id="photoFile" accept="image/*" hidden>
-    <h1 id="studentName"></h1>
-    <p class="subtitle">لوحتك الشخصية في نبض 26</p>
+    <div class="hero">
+      <div class="avatar" id="myAvatar"
+        onclick="document.getElementById('photoFile').click()">P</div>
+      <p class="photo-hint">اضغط الصورة عشان ترفع صورتك</p>
+      <input type="file" id="photoFile" accept="image/*" hidden>
+      <h1 id="studentName"></h1>
+      <p class="subtitle">نبض 26 • PULSE 26</p>
+    </div>
 
     <div class="sync" id="syncStatus"></div>
-    <div class="alert" id="surpriseAlert"></div>
-    <div id="newsBox"></div>
 
-    <div class="info-row"><span>رقم الطالب</span><b id="studentUid"></b></div>
-    <div class="info-row"><span>رقم الهاتف</span><b id="studentPhone"></b></div>
-    <div class="info-row"><span>التخصص</span><b id="studentDepartment"></b></div>
-    <div class="info-row"><span>المستوى</span><b>المستوى الأول</b></div>
+    <div class="page active" id="page-home">
+      <div class="alert" id="surpriseAlert"></div>
+      <div id="newsBox"></div>
 
-    <div class="section-title">إحصائيات الحضور</div>
-    <div class="grid">
-      <div class="stat"><div class="num green" id="attendedNum">-</div>
-        <div class="label">أيام الحضور</div></div>
-      <div class="stat"><div class="num red" id="absentNum">-</div>
-        <div class="label">أيام الغياب</div></div>
-      <div class="stat"><div class="num blue" id="totalNum">-</div>
-        <div class="label">أيام التسجيل المعتمدة</div></div>
-      <div class="stat"><div class="num blue" id="percentNum">-</div>
-        <div class="label">نسبة الحضور</div></div>
-    </div>
-
-    <div class="box" id="todayStatus"
-      style="margin-top:14px;text-align:center">
-      جاري تحميل حالة اليوم...
-    </div>
-
-    <div class="section-title">جدول المحاضرات</div>
-    <div class="box" style="padding:4px 10px">
-      <table>
-        <thead>
-          <tr><th>اليوم</th><th>المحاضرة</th><th>الزمن</th><th>القاعة</th></tr>
-        </thead>
-        <tbody id="schedule">
-          <tr><td colspan="4">جاري التحميل...</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="section-title">تسجيل حضور اليوم</div>
-    <div class="box">
-      امسح رمز QR الذي تعرضه الإدارة أو المشرف لتسجيل حضورك لهذا اليوم.
-      لا يمكن تسجيل الحضور مرتين في اليوم نفسه.
-    </div>
-    <div id="reader"></div>
-    <button id="scanBtn" onclick="startScan()">فتح ماسح QR</button>
-    <button class="danger" id="stopScanBtn" style="display:none"
-      onclick="stopScan()">إقفال الكاميرا</button>
-    <button class="alt" onclick="document.getElementById('file').click()">
-      رفع صورة الكود من المعرض
-    </button>
-    <input type="file" id="file" accept="image/*" hidden>
-    <div id="result"></div>
-
-    <div class="section-title">الأصدقاء والمراسلة</div>
-    <div class="box">
-      <input id="friendUid" placeholder="رقم صاحبك الجامعي"
-        inputmode="numeric">
-      <button onclick="sendFriendRequest()">إرسال طلب صداقة</button>
-      <p id="friendMsg" style="text-align:center;font-weight:bold"></p>
-
-      <div class="type-title">طلبات صداقة جاتك</div>
-      <div id="incomingRequests">
-        <p style="text-align:center">جاري التحميل...</p>
+      <div class="box">
+        <div class="info-row"><span>رقم الطالب</span><b id="studentUid"></b></div>
+        <div class="info-row"><span>رقم الهاتف</span><b id="studentPhone"></b></div>
+        <div class="info-row"><span>التخصص</span><b id="studentDepartment"></b></div>
+        <div class="info-row" style="border:none">
+          <span>المستوى</span><b>المستوى الأول</b></div>
       </div>
 
-      <div class="type-title">أصدقائي</div>
-      <div id="friendsList">
-        <p style="text-align:center">جاري التحميل...</p>
+      <div class="section-title">إحصائيات الحضور</div>
+      <div class="grid">
+        <div class="stat"><div class="num green" id="attendedNum">-</div>
+          <div class="label">أيام الحضور</div></div>
+        <div class="stat"><div class="num red" id="absentNum">-</div>
+          <div class="label">أيام الغياب</div></div>
+        <div class="stat"><div class="num blue" id="totalNum">-</div>
+          <div class="label">أيام التسجيل المعتمدة</div></div>
+        <div class="stat"><div class="num blue" id="percentNum">-</div>
+          <div class="label">نسبة الحضور</div></div>
       </div>
-      <button class="alt" onclick="loadFriends()">تحديث الأصدقاء</button>
 
-      <div id="chatBox">
-        <div class="type-title" id="chatTitle"></div>
-        <div id="chatMessages"></div>
-        <input id="chatInput" placeholder="اكتب رسالتك هنا">
-        <button class="green-btn" onclick="sendMessage()">إرسال</button>
-        <button class="alt" onclick="closeChat()">إقفال المحادثة</button>
+      <div class="box" id="todayStatus"
+        style="margin-top:14px;text-align:center">
+        جاري تحميل حالة اليوم...
+      </div>
+
+      <div class="section-title">جدول المحاضرات</div>
+      <div class="box" style="padding:4px 10px">
+        <table>
+          <thead>
+            <tr><th>اليوم</th><th>المحاضرة</th><th>الزمن</th><th>القاعة</th></tr>
+          </thead>
+          <tbody id="schedule">
+            <tr><td colspan="4">جاري التحميل...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
-    <div class="section-title">المكتبة</div>
-    <div class="box">
-      <input id="materialSearch"
-        placeholder="ابحث باسم المادة أو الشيت"
-        oninput="drawMaterials()">
-      <div id="materialsList">
-        <p style="text-align:center">جاري تحميل المكتبة...</p>
+    <div class="page" id="page-attendance">
+      <div class="section-title">تسجيل حضور اليوم</div>
+      <div class="box">
+        امسح رمز QR الذي تعرضه الإدارة أو المشرف لتسجيل حضورك لهذا اليوم.
+        لا يمكن تسجيل الحضور مرتين في اليوم نفسه.
+      </div>
+      <div id="reader"></div>
+      <button id="scanBtn" onclick="startScan()">فتح ماسح QR</button>
+      <button class="danger" id="stopScanBtn" style="display:none"
+        onclick="stopScan()">إقفال الكاميرا</button>
+      <button class="alt" onclick="document.getElementById('file').click()">
+        رفع صورة الكود من المعرض
+      </button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div id="result"></div>
+
+      <div class="section-title">سجل الحضور والغياب</div>
+      <div class="box" style="padding:4px 10px">
+        <table>
+          <thead><tr><th>اليوم</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+          <tbody id="history">
+            <tr><td colspan="3">جاري التحميل...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
-    <div class="section-title">مساعد المواد</div>
-    <div class="box">
-      اسأل عن أي حاجة في المواد المرفوعة، وحأبحث ليك فيها وأجاوبك منها.
-      <input id="assistantQuestion" placeholder="مثال: شنو هي المصفوفة؟">
-      <button onclick="askAssistant()">اسأل المساعد</button>
-      <div id="assistantAnswer"></div>
+    <div class="page" id="page-friends">
+      <div class="section-title">إضافة صديق</div>
+      <div class="box">
+        <input id="friendUid" placeholder="رقم صاحبك الجامعي"
+          inputmode="numeric">
+        <button onclick="sendFriendRequest()">إرسال طلب صداقة</button>
+        <p id="friendMsg" style="text-align:center;font-weight:bold"></p>
+      </div>
+
+      <div class="section-title">طلبات صداقة جاتك</div>
+      <div class="box">
+        <div id="incomingRequests">
+          <p style="text-align:center">جاري التحميل...</p>
+        </div>
+      </div>
+
+      <div class="section-title">أصدقائي</div>
+      <div class="box">
+        <div id="friendsList">
+          <p style="text-align:center">جاري التحميل...</p>
+        </div>
+        <button class="alt" onclick="loadFriends()">تحديث الأصدقاء</button>
+
+        <div id="chatBox">
+          <div class="type-title" id="chatTitle"></div>
+          <div id="chatMessages"></div>
+          <input id="chatInput" placeholder="اكتب رسالتك هنا">
+          <button class="green-btn" onclick="sendMessage()">إرسال</button>
+          <button class="alt" onclick="closeChat()">إقفال المحادثة</button>
+        </div>
+      </div>
     </div>
 
-    <div class="section-title">سجل الحضور والغياب</div>
-    <div class="box" style="padding:4px 10px">
-      <table>
-        <thead><tr><th>اليوم</th><th>التاريخ</th><th>الحالة</th></tr></thead>
-        <tbody id="history">
-          <tr><td colspan="3">جاري التحميل...</td></tr>
-        </tbody>
-      </table>
+    <div class="page" id="page-library">
+      <div class="section-title">المكتبة</div>
+      <div class="box">
+        <input id="materialSearch"
+          placeholder="ابحث باسم المادة أو الشيت"
+          oninput="drawMaterials()">
+        <div id="materialsList">
+          <p style="text-align:center">جاري تحميل المكتبة...</p>
+        </div>
+      </div>
+
+      <div class="section-title">مساعد المواد</div>
+      <div class="box">
+        اسأل عن أي حاجة في المواد المرفوعة، وحأبحث ليك فيها وأجاوبك منها.
+        <input id="assistantQuestion" placeholder="مثال: شنو هي المصفوفة؟">
+        <button onclick="askAssistant()">اسأل المساعد</button>
+        <div id="assistantAnswer"></div>
+      </div>
     </div>
 
-    <div class="section-title">تواصل مع الإدارة</div>
-    <div class="box">
-      عندك مشكلة في الحضور أو شكوى؟ اكتبها هنا وحتوصل الإدارة باسمك ورقمك الجامعي.
-      <textarea id="complaint" rows="4"
-        placeholder="اكتب رسالتك للإدارة هنا"></textarea>
-      <button onclick="sendComplaint()">إرسال للإدارة</button>
-      <p id="complaintMsg" style="text-align:center;font-weight:bold"></p>
-    </div>
+    <div class="page" id="page-more">
+      <div class="section-title">تواصل مع الإدارة</div>
+      <div class="box">
+        عندك مشكلة في الحضور أو شكوى؟ اكتبها هنا وحتوصل الإدارة باسمك ورقمك الجامعي.
+        <textarea id="complaint" rows="4"
+          placeholder="اكتب رسالتك للإدارة هنا"></textarea>
+        <button onclick="sendComplaint()">إرسال للإدارة</button>
+        <p id="complaintMsg" style="text-align:center;font-weight:bold"></p>
+      </div>
 
-    <div class="actions" style="margin-top:18px">
-      <button class="alt"
-        onclick="loadStats();loadMaterials();loadFriends();syncPending()">
-        تحديث البيانات</button>
-      <button class="alt" onclick="changeStudent()">تسجيل جديد</button>
+      <div class="section-title">الحساب</div>
+      <div class="box">
+        <button class="alt"
+          onclick="loadStats();loadMaterials();loadFriends();syncPending()">
+          تحديث البيانات</button>
+        <button class="alt" onclick="changeStudent()">تسجيل جديد</button>
+        <button class="danger" onclick="changeStudent()">تسجيل الخروج</button>
+      </div>
     </div>
-    <button class="danger" onclick="changeStudent()">تسجيل الخروج</button>
 
     <div class="footer">POWERED BY PULSE 26</div>
   </div>
 </div>
+
+<nav class="bottom-nav" id="bottomNav" style="display:none">
+  <button id="tab-home" class="active" onclick="openPage('home')">
+    <span>🏠</span>الرئيسية</button>
+  <button id="tab-attendance" onclick="openPage('attendance')">
+    <span>▦</span>الحضور</button>
+  <button id="tab-friends" onclick="openPage('friends')">
+    <span>👥</span>الأصدقاء</button>
+  <button id="tab-library" onclick="openPage('library')">
+    <span>📖</span>المكتبة</button>
+  <button id="tab-more" onclick="openPage('more')">
+    <span>☰</span>المزيد</button>
+</nav>
 
 <div id="viewer">
   <div class="viewer-head">
@@ -322,6 +380,19 @@ db.enablePersistence({synchronizeTabs:true}).catch(e => console.error(e));
 
 let scanner = null, syncing = false, materials = [];
 let currentMaterial = null, chatFriend = null, chatTimer = null;
+
+function openPage(name){
+  document.querySelectorAll('.page')
+    .forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav button')
+    .forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(name === 'friends') loadFriends();
+  if(name === 'library') loadMaterials();
+  if(name === 'home' || name === 'attendance') loadStats();
+}
 
 function me(){
   return JSON.parse(localStorage.getItem('student') || 'null');
@@ -560,6 +631,7 @@ function showMain(){
   }
   document.getElementById('register').style.display = 'none';
   document.getElementById('main').style.display = 'block';
+  document.getElementById('bottomNav').style.display = 'grid';
   document.getElementById('studentName').textContent = s.name;
   document.getElementById('studentUid').textContent = s.uid;
   document.getElementById('studentPhone').textContent = s.phone;
@@ -696,7 +768,6 @@ async function loadFriends(){
 function chatIdWith(uid){
   return [me().uid, uid].sort().join('_');
 }
-
 function openChat(uid, name){
   chatFriend = {uid, name};
   document.getElementById('chatBox').style.display = 'block';
@@ -708,13 +779,11 @@ function openChat(uid, name){
   document.getElementById('chatBox')
     .scrollIntoView({behavior:'smooth'});
 }
-
 function closeChat(){
   chatFriend = null;
   clearInterval(chatTimer);
   document.getElementById('chatBox').style.display = 'none';
 }
-
 async function loadMessages(){
   if(!chatFriend) return;
   try{
@@ -731,7 +800,6 @@ async function loadMessages(){
     box.scrollTop = box.scrollHeight;
   }catch(e){}
 }
-
 async function sendMessage(){
   const input = document.getElementById('chatInput');
   const text = input.value.trim();
@@ -789,12 +857,10 @@ async function loadMaterials(){
       "<p style='text-align:center'>ما قدرنا نحمل المكتبة، الشبكة ضعيفة</p>";
   }
 }
-
 function toggleSubject(index){
   document.getElementById('subject-' + index)
     .classList.toggle('open');
 }
-
 function drawMaterials(){
   const q = document.getElementById('materialSearch').value.trim();
   document.getElementById('materialsList').innerHTML =
@@ -926,7 +992,7 @@ function askAssistant(){
 
   if(!best || bestScore === 0){
     box.textContent =
-      'ما لقيت إجابة في المواد المرفوعة لسه. جرب كلمات من اسم المادة أو الدرس، أو اسأل الإدارة من صندوق التواصل تحت.';
+      'ما لقيت إجابة في المواد المرفوعة لسه. جرب كلمات من اسم المادة أو الدرس، أو اسأل الإدارة من صندوق التواصل في المزيد.';
     return;
   }
 
