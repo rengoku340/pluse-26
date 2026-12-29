@@ -1,0 +1,27 @@
+{
+  "name": "نبض 26",
+  "short_name": "نبض 26",
+  "description": "تطبيق طلاب نبض 26: حضور، مكتبة، أصدقاء",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050f1f",
+  "theme_color": "#050f1f",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
