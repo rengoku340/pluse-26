@@ -113,6 +113,8 @@
       <input id="loginUid" placeholder="الرقم الجامعي" inputmode="numeric">
       <input id="loginPassword" type="password" placeholder="كلمة السر">
       <button onclick="adminLogin()">تسجيل الدخول</button>
+      <button class="alt" onclick="location.href='index.html'">
+        الرجوع للرابط الموحد</button>
       <p id="loginMsg"></p>
     </div>
   </div>
@@ -371,6 +373,8 @@
         <input id="newAdminPassword" type="password"
           placeholder="كلمة سر جديدة لحسابي">
         <button onclick="changeMyPassword()">تغيير كلمة سري</button>
+        <button class="alt" onclick="enterAsStudent()">
+          الدخول كطالب</button>
         <button class="red" onclick="adminLogout()">تسجيل الخروج</button>
       </div>
     </div>
@@ -534,9 +538,16 @@ function enterApp(){
   clearInterval(dashboardTimer);
   dashboardTimer = setInterval(loadDashboard, 30000);
 }
+function enterAsStudent(){
+  sessionStorage.setItem('enterAsStudent', '1');
+  location.href = 'index.html';
+}
 function adminLogout(){
   localStorage.removeItem('pulseAdmin');
-  location.reload();
+  localStorage.removeItem('student');
+  sessionStorage.removeItem('student');
+  sessionStorage.removeItem('enterAsStudent');
+  location.href = 'index.html';
 }
 async function changeMyPassword(){
   const password = document.getElementById('newAdminPassword').value;
@@ -1157,7 +1168,7 @@ async function makeAdmin(uid){
     createdAt:firebase.firestore.FieldValue.serverTimestamp()
   });
   await logAction('تعيين أدمن', uid);
-  alert('بقى أدمن ✅');
+  alert('بقى أدمن ✅ حتفتح معاهو الإدارة من الرابط الموحد');
   loadAdmins();
   loadReport();
 }
@@ -1492,10 +1503,14 @@ async function loadLogs(){
   }catch(e){}
 }
 
-const savedAdmin = localStorage.getItem('pulseAdmin');
-if(savedAdmin){
-  currentAdmin = JSON.parse(savedAdmin);
-  enterApp();
+try{
+  const savedAdmin = localStorage.getItem('pulseAdmin');
+  if(savedAdmin){
+    currentAdmin = JSON.parse(savedAdmin);
+    if(currentAdmin && currentAdmin.uid) enterApp();
+  }
+}catch(e){
+  localStorage.removeItem('pulseAdmin');
 }
 </script>
 </body>
