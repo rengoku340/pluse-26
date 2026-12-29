@@ -108,4 +108,554 @@
       <input type="time" id="surpriseTime">
       <label>ملاحظة للطلاب</label>
       <input type="text" id="surpriseNote"
-        placeholder="مثال: محاضرة تعويض
+        placeholder="مثال: محاضرة تعويضية في القاعة 3">
+      <button onclick="addSurprise()">إرسال تنبيه المحاضرة المفاجئة</button>
+      <div id="surpriseList"></div>
+    </div>
+
+    <div class="section-title">إلغاء محاضرة</div>
+    <div class="box">
+      <label>تاريخ المحاضرة الملغية</label>
+      <div class="date-selects">
+        <select id="cancelDay"></select>
+        <select id="cancelMonth"></select>
+        <select id="cancelYear"></select>
+      </div>
+      <input type="text" id="cancelReason" placeholder="سبب الإلغاء، اختياري">
+      <button class="red" onclick="cancelLecture()">إلغاء المحاضرة دي</button>
+      <div id="cancelList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-qr">
+    <div class="section-title">QR حضور الليلة</div>
+    <div class="box center">
+      <p>
+        لو دوست إنشاء، حضور الليلة بيتفعل والغياب بيتحسب.
+        لو ما دوست، الليلة ما بتتحسب غياب لأي طالب.
+      </p>
+      <p id="sessionStatus">جاري التأكد من حالة الليلة...</p>
+      <div id="qr">
+        <p style="color:#123;padding:20px">لسه ما أنشأت QR الليلة</p>
+      </div>
+      <p id="qrText"></p>
+      <button class="green" id="createBtn" onclick="createSession()">
+        إنشاء QR وتفعيل حضور الليلة
+      </button>
+      <button class="alt" onclick="downloadQR()">تنزيل صورة QR</button>
+      <button class="red" id="deleteSessionBtn" style="display:none"
+        onclick="deleteSession()">
+        إلغاء تفعيل الليلة، ما تحسب غياب
+      </button>
+    </div>
+  </div>
+
+  <div class="page" id="page-students">
+    <div class="section-title">إحصائيات الفترة</div>
+    <div class="box">
+      <label>نوع التقرير</label>
+      <select id="reportType">
+        <option value="day">يومي</option>
+        <option value="week">أسبوعي</option>
+        <option value="month">شهري</option>
+        <option value="all">من بداية السمستر</option>
+      </select>
+      <label>اختار يوم داخل الفترة</label>
+      <div class="date-selects">
+        <select id="reportDay"></select>
+        <select id="reportMonth"></select>
+        <select id="reportYear"></select>
+      </div>
+      <button onclick="loadReport()">عرض الإحصائيات</button>
+      <button class="green" onclick="downloadReport()">تنزيل Excel</button>
+      <p class="center" id="reportRange"></p>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div class="stat"><div class="num blue-text" id="studentsNum">-</div>
+        <div class="label">عدد الطلاب</div></div>
+      <div class="stat"><div class="num blue-text" id="lecturesNum">-</div>
+        <div class="label">محاضرات مفعلة</div></div>
+      <div class="stat"><div class="num green-text" id="presentNum">-</div>
+        <div class="label">مرات الحضور</div></div>
+      <div class="stat"><div class="num red-text" id="absentNum">-</div>
+        <div class="label">مرات الغياب</div></div>
+    </div>
+
+    <div class="section-title">كل الطلاب ومعلوماتهم</div>
+    <div class="box">
+      <input type="text" id="search"
+        placeholder="ابحث بالاسم أو الرقم الجامعي أو الهاتف أو التخصص"
+        oninput="drawReport()">
+      <p class="count" id="count"></p>
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-complaints">
+    <div class="section-title">شكاوى ورسائل الطلاب</div>
+    <div class="box">
+      <button onclick="loadComplaints()">تحديث الشكاوى</button>
+      <p class="count" id="complaintsCount"></p>
+      <div id="complaintsList"></div>
+    </div>
+  </div>
+
+  <div class="footer">POWERED BY PULSE 26</div>
+</div>
+
+<script>
+const ADMIN_PASSWORD = "pulse26admin";
+if(prompt("اكتب كلمة مرور الإدارة") !== ADMIN_PASSWORD){
+  document.body.innerHTML =
+    "<h2 style='text-align:center;margin-top:80px'>كلمة المرور غلط</h2>";
+  throw new Error("wrong password");
+}
+
+firebase.initializeApp({
+  apiKey: "AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
+  authDomain: "pluse-26.firebaseapp.com",
+  projectId: "pluse-26",
+  storageBucket: "pluse-26.firebasestorage.app",
+  messagingSenderId: "579471941126",
+  appId: "1:579471941126:web:db8672d67f54d6cb4c6d87"
+});
+const db = firebase.firestore();
+
+const DAY_NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const MONTH_NAMES = ["يناير","فبراير","مارس","أبريل","مايو","يونيو",
+  "يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const todayKey = new Date().toLocaleDateString('en-CA');
+
+let lectureDays = [], lectures = [], startDate = '';
+let cancelledDays = [], surpriseDays = [], sessionDays = [], report = [];
+let todaySession = false;
+
+function openPage(name){
+  document.querySelectorAll('.page')
+    .forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabs button')
+    .forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if(name === 'qr') checkTodaySession();
+  if(name === 'complaints') loadComplaints();
+  if(name === 'students') loadReport();
+}
+
+function fillDateSelects(prefix, value){
+  const d = value ? new Date(value + 'T00:00:00') : new Date();
+  document.getElementById(prefix + 'Day').innerHTML =
+    Array.from({length:31}, (_,i) =>
+      `<option value="${i+1}">${i+1}</option>`).join('');
+  document.getElementById(prefix + 'Month').innerHTML =
+    MONTH_NAMES.map((name,i) =>
+      `<option value="${i+1}">${name}</option>`).join('');
+  const year = new Date().getFullYear();
+  document.getElementById(prefix + 'Year').innerHTML =
+    [year-1, year, year+1].map(y =>
+      `<option value="${y}">${y}</option>`).join('');
+  document.getElementById(prefix + 'Day').value = d.getDate();
+  document.getElementById(prefix + 'Month').value = d.getMonth() + 1;
+  document.getElementById(prefix + 'Year').value = d.getFullYear();
+}
+
+function readDateSelects(prefix){
+  const day = String(document.getElementById(prefix + 'Day').value)
+    .padStart(2,'0');
+  const month = String(document.getElementById(prefix + 'Month').value)
+    .padStart(2,'0');
+  const year = document.getElementById(prefix + 'Year').value;
+  return `${year}-${month}-${day}`;
+}
+
+['start','surprise','cancel','report']
+  .forEach(prefix => fillDateSelects(prefix, todayKey));
+
+document.getElementById('scheduleRows').innerHTML =
+  DAY_NAMES.map((name,i) => `
+    <div class="day-card" id="card-${i}" onclick="toggleDay(${i}, event)">
+      <div class="day-head">
+        <span>${name}</span><span id="mark-${i}">⬜</span>
+      </div>
+      <div class="day-details">
+        <input type="text" id="subject-${i}"
+          placeholder="اسم المحاضرة، مثال: رياضيات 1">
+        <input type="text" id="hall-${i}"
+          placeholder="القاعة، مثال: قاعة 3">
+        <div class="day-times">
+          <label>من<input type="time" id="from-${i}" value="08:00"></label>
+          <label>إلى<input type="time" id="to-${i}" value="10:00"></label>
+        </div>
+      </div>
+    </div>`).join('');
+
+function toggleDay(i, event){
+  if(event.target.tagName === 'INPUT') return;
+  const card = document.getElementById('card-' + i);
+  card.classList.toggle('selected');
+  document.getElementById('mark-' + i).textContent =
+    card.classList.contains('selected') ? '✅' : '⬜';
+}
+
+function showQR(){
+  const code = "PULSE26-BAHRI-" + todayKey;
+  const box = document.getElementById('qr');
+  box.innerHTML = "";
+  new QRCode(box, {text:code, width:240, height:240});
+  document.getElementById('qrText').textContent = "كود الليلة: " + code;
+}
+function hideQR(){
+  document.getElementById('qr').innerHTML =
+    "<p style='color:#123;padding:20px'>لسه ما أنشأت QR الليلة</p>";
+  document.getElementById('qrText').textContent = "";
+}
+
+async function checkTodaySession(){
+  try{
+    const doc = await db.collection('sessions').doc(todayKey).get();
+    todaySession = doc.exists;
+  }catch(e){ todaySession = false; }
+  updateSessionUI();
+}
+
+function updateSessionUI(){
+  const status = document.getElementById('sessionStatus');
+  const createBtn = document.getElementById('createBtn');
+  const deleteBtn = document.getElementById('deleteSessionBtn');
+  if(todaySession){
+    status.textContent = 'حضور الليلة مفعل ✅ الغياب حيتحسب';
+    status.style.color = '#35e0a1';
+    createBtn.textContent = 'QR الليلة منشأ أصلاً ✅';
+    deleteBtn.style.display = 'block';
+    showQR();
+  }else{
+    status.textContent = 'حضور الليلة لسه ما اتفعل، ما في غياب حيتحسب';
+    status.style.color = '#ffd54f';
+    createBtn.textContent = 'إنشاء QR وتفعيل حضور الليلة';
+    deleteBtn.style.display = 'none';
+    hideQR();
+  }
+}
+
+async function createSession(){
+  if(todaySession) return;
+  if(!confirm('متأكد؟ أول ما تنشئ الكود، غياب الليلة حيتحسب على الما حضروا'))
+    return;
+  try{
+    await db.collection('sessions').doc(todayKey).set({
+      day:todayKey,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    todaySession = true;
+    updateSessionUI();
+    alert('تم إنشاء QR وتفعيل حضور الليلة ✅');
+  }catch(e){
+    alert('ما اتفعل، الشبكة ضعيفة، حاول تاني');
+  }
+}
+
+async function deleteSession(){
+  if(!confirm('تلغي تفعيل الليلة؟ كده غياب الليلة ما حيتحسب')) return;
+  await db.collection('sessions').doc(todayKey).delete();
+  todaySession = false;
+  updateSessionUI();
+}
+
+function downloadQR(){
+  if(!todaySession) return alert('أنشئ QR الليلة أولاً');
+  const img = document.querySelector('#qr img');
+  const canvas = document.querySelector('#qr canvas');
+  if(!img && !canvas) return alert('الكود لسه ما ظهر');
+  const a = document.createElement('a');
+  a.href = img && img.src ? img.src : canvas.toDataURL('image/png');
+  a.download = 'pulse26-qr-' + todayKey + '.png';
+  a.click();
+}
+
+async function loadSchedule(){
+  try{
+    const doc = await db.collection('settings').doc('schedule').get();
+    const data = doc.exists ? doc.data() : {};
+    lectures = data.lectures || (data.days || []).map(day =>
+      ({day, from:'08:00', to:'10:00', subject:'', hall:''}));
+    lectureDays = lectures.map(x => x.day);
+    startDate = data.startDate || '';
+    lectures.forEach(x => {
+      document.getElementById('card-' + x.day).classList.add('selected');
+      document.getElementById('mark-' + x.day).textContent = '✅';
+      document.getElementById('subject-' + x.day).value = x.subject || '';
+      document.getElementById('hall-' + x.day).value = x.hall || '';
+      document.getElementById('from-' + x.day).value = x.from || '08:00';
+      document.getElementById('to-' + x.day).value = x.to || '10:00';
+    });
+    if(startDate) fillDateSelects('start', startDate);
+    updateStatus();
+  }catch(e){
+    document.getElementById('status').textContent =
+      'الشبكة ضعيفة، الجدول المحفوظ ما اتحمل';
+  }
+}
+
+async function saveSchedule(){
+  lectures = [];
+  DAY_NAMES.forEach((name,i) => {
+    if(document.getElementById('card-' + i)
+        .classList.contains('selected')){
+      lectures.push({
+        day:i,
+        subject:document.getElementById('subject-' + i).value.trim(),
+        hall:document.getElementById('hall-' + i).value.trim(),
+        from:document.getElementById('from-' + i).value,
+        to:document.getElementById('to-' + i).value
+      });
+    }
+  });
+  lectureDays = lectures.map(x => x.day);
+  startDate = readDateSelects('start');
+  try{
+    await db.collection('settings').doc('schedule').set({
+      days:lectureDays, lectures, startDate,
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    updateStatus();
+    alert('تم حفظ الجدول ✅');
+  }catch(e){
+    alert('ما اتحفظ، الشبكة ضعيفة، حاول تاني');
+  }
+}
+
+function updateStatus(){
+  const today = lectures.find(x => x.day === new Date().getDay());
+  document.getElementById('status').textContent = today
+    ? `الليلة: ${today.subject || 'محاضرة'} ` +
+      `من ${today.from} إلى ${today.to}` +
+      (today.hall ? ' في ' + today.hall : '')
+    : 'الليلة ما يوم محاضرة في الجدول';
+}
+
+async function addSurprise(){
+  const day = readDateSelects('surprise');
+  const time = document.getElementById('surpriseTime').value;
+  const note = document.getElementById('surpriseNote').value.trim();
+  if(!time) return alert('اختار ساعة المحاضرة المفاجئة');
+  await db.collection('surpriseLectures').doc(day)
+    .set({day, time, note,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  alert('تم إرسال تنبيه المحاضرة المفاجئة ✅');
+  loadSurprises();
+}
+async function deleteSurprise(day){
+  await db.collection('surpriseLectures').doc(day).delete();
+  loadSurprises();
+}
+async function loadSurprises(){
+  try{
+    const snap = await db.collection('surpriseLectures').get();
+    const list = snap.docs.map(d => d.data())
+      .sort((a,b) => a.day.localeCompare(b.day));
+    surpriseDays = list.map(x => x.day);
+    document.getElementById('surpriseList').innerHTML =
+      list.map(x => `<div class="item"><b>⚡ ${x.day} الساعة ${x.time}</b>
+        <small>${x.note || 'محاضرة مفاجئة'}</small>
+        <button class="red" onclick="deleteSurprise('${x.day}')">حذف</button>
+        </div>`).join('') ||
+      "<p class='center'>ما في محاضرات مفاجئة</p>";
+  }catch(e){}
+}
+
+async function cancelLecture(){
+  const day = readDateSelects('cancel');
+  const reason = document.getElementById('cancelReason').value.trim();
+  await db.collection('cancelledLectures').doc(day).set({day, reason});
+  alert('تم إلغاء محاضرة ' + day);
+  loadCancellations();
+}
+async function restoreLecture(day){
+  await db.collection('cancelledLectures').doc(day).delete();
+  loadCancellations();
+}
+async function loadCancellations(){
+  try{
+    const snap = await db.collection('cancelledLectures').get();
+    const list = snap.docs.map(d => d.data())
+      .sort((a,b) => a.day.localeCompare(b.day));
+    cancelledDays = list.map(c => c.day);
+    document.getElementById('cancelList').innerHTML =
+      list.map(c => `<div class="item"><b>ملغية: ${c.day}</b>
+        <small>${c.reason || 'بدون سبب'}</small>
+        <button class="alt" onclick="restoreLecture('${c.day}')">
+          التراجع عن الإلغاء</button></div>`).join('') ||
+      "<p class='center'>ما في محاضرات ملغية</p>";
+  }catch(e){}
+}
+
+async function loadComplaints(){
+  const box = document.getElementById('complaintsList');
+  box.innerHTML = "<p class='center'>جاري تحميل الشكاوى...</p>";
+  try{
+    const snap = await db.collection('complaints').get();
+    const list = snap.docs.map(d => ({id:d.id, ...d.data()}))
+      .sort((a,b) => (b.day || '').localeCompare(a.day || ''));
+    document.getElementById('complaintsCount').textContent =
+      'عدد الرسائل: ' + list.length;
+    box.innerHTML = list.map(c => `
+      <div class="item">
+        <b>${c.name}</b>
+        <small>
+          الرقم الجامعي: ${c.uid}<br>
+          رقم الهاتف: ${c.phone || '-'}<br>
+          التخصص: ${c.department || '-'}<br>
+          ${c.day || ''} ${c.time || ''}
+        </small>
+        <p>${c.message}</p>
+        <button class="alt" onclick="deleteComplaint('${c.id}')">
+          حذف الرسالة</button>
+      </div>`).join('') ||
+      "<p class='center'>ما في شكاوى لسه 🎉</p>";
+  }catch(e){
+    box.innerHTML =
+      "<p class='center'>ما قدرنا نحمل الشكاوى، الشبكة ضعيفة</p>";
+  }
+}
+async function deleteComplaint(id){
+  await db.collection('complaints').doc(id).delete();
+  loadComplaints();
+}
+
+function reportRange(){
+  const type = document.getElementById('reportType').value;
+  const chosen = readDateSelects('report');
+  const d = new Date(chosen + 'T00:00:00');
+  let from, to;
+  if(type === 'day'){
+    from = to = chosen;
+  }else if(type === 'week'){
+    const start = new Date(d);
+    start.setDate(d.getDate() - d.getDay());
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    from = start.toLocaleDateString('en-CA');
+    to = end.toLocaleDateString('en-CA');
+  }else if(type === 'month'){
+    from = chosen.slice(0,8) + '01';
+    to = new Date(d.getFullYear(), d.getMonth() + 1, 0)
+      .toLocaleDateString('en-CA');
+  }else{
+    from = startDate || '2000-01-01';
+    to = todayKey;
+  }
+  return {from, to};
+}
+
+async function loadReport(){
+  document.getElementById('count').textContent = 'جاري التحميل...';
+  try{
+    await Promise.all([loadCancellations(), loadSurprises()]);
+    const sessionsSnap = await db.collection('sessions').get();
+    sessionDays = sessionsSnap.docs.map(d => d.id);
+
+    const {from, to} = reportRange();
+    document.getElementById('reportRange').textContent =
+      'الفترة: من ' + from + ' إلى ' + to;
+
+    const held = sessionDays.filter(day =>
+      day >= from && day <= to && day <= todayKey &&
+      !cancelledDays.includes(day) &&
+      (!startDate || day >= startDate)
+    ).sort();
+    const pastHeld = held.filter(day => day < todayKey);
+
+    const studentsSnap = await db.collection('students').get();
+    const attendanceSnap = await db.collection('attendance').get();
+    const byStudent = {};
+
+    studentsSnap.docs.forEach(doc => {
+      const s = doc.data();
+      byStudent[s.uid] = {
+        name:s.name, uid:s.uid, phone:s.phone || '',
+        department:s.department || '', days:new Set()
+      };
+    });
+    attendanceSnap.docs.forEach(doc => {
+      const r = doc.data();
+      if(!byStudent[r.uid]){
+        byStudent[r.uid] = {
+          name:r.name, uid:r.uid, phone:r.phone || '',
+          department:r.department || '', days:new Set()
+        };
+      }
+      if(r.phone) byStudent[r.uid].phone = r.phone;
+      if(r.department) byStudent[r.uid].department = r.department;
+      if(held.includes(r.day)) byStudent[r.uid].days.add(r.day);
+    });
+
+    report = Object.values(byStudent).map(s => {
+      const attended = held.filter(day => s.days.has(day)).length;
+      const attendedPast = pastHeld.filter(day => s.days.has(day)).length;
+      const absent = pastHeld.length - attendedPast;
+      const total = attended + absent;
+      return {...s, attended, absent, lectures:held.length,
+        percent:total ? Math.round(attended * 100 / total) : 0};
+    }).sort((a,b) => a.name.localeCompare(b.name,'ar'));
+
+    document.getElementById('studentsNum').textContent = report.length;
+    document.getElementById('lecturesNum').textContent = held.length;
+    document.getElementById('presentNum').textContent =
+      report.reduce((sum,s) => sum + s.attended, 0);
+    document.getElementById('absentNum').textContent =
+      report.reduce((sum,s) => sum + s.absent, 0);
+    drawReport();
+  }catch(e){
+    document.getElementById('count').textContent =
+      'ما قدرنا نحمل البيانات، الشبكة ضعيفة';
+  }
+}
+
+function filteredReport(){
+  const q = document.getElementById('search').value.trim();
+  return report.filter(s =>
+    s.name.includes(q) || s.uid.includes(q) ||
+    (s.phone || '').includes(q) ||
+    (s.department || '').includes(q));
+}
+
+function drawReport(){
+  const data = filteredReport();
+  document.getElementById('count').textContent =
+    'عدد الطلاب: ' + data.length;
+  document.getElementById('list').innerHTML =
+    data.map((s,i) => `<div class="item"><b>${i+1}. ${s.name}</b>
+      <small>
+        الرقم الجامعي: ${s.uid}<br>
+        رقم الهاتف: ${s.phone || '-'}<br>
+        التخصص: ${s.department || '-'}<br>
+        ✅ حضر: ${s.attended} | ❌ غاب: ${s.absent} |
+        النسبة: ${s.percent}%
+      </small></div>`).join('') ||
+    "<p class='center'>ما في طلاب مسجلين لسه</p>";
+}
+
+function downloadReport(){
+  const {from,to} = reportRange();
+  let csv = "\uFEFFالاسم,الرقم الجامعي,رقم الهاتف,التخصص," +
+            "حضر,غاب,محاضرات مفعلة,نسبة الحضور\n";
+  filteredReport().forEach(s => {
+    csv += `"${s.name}","${s.uid}","${s.phone || ''}",` +
+           `"${s.department || ''}",${s.attended},${s.absent},` +
+           `${s.lectures},${s.percent}%\n`;
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = `pulse26-report-${from}-to-${to}.csv`;
+  a.click();
+}
+
+loadSchedule();
+loadCancellations();
+loadSurprises();
+loadComplaints();
+checkTodaySession();
+</script>
+</body>
+</html>
