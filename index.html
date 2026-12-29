@@ -12,17 +12,25 @@
     -webkit-tap-highlight-color:transparent}
   body{margin:0;background:#050f1f;color:#fff;padding:0 14px 96px}
   .wrap{max-width:560px;margin:auto}
-  .hero{background:linear-gradient(135deg,#0d47a1,#1e88e5 55%,#00acc1);
-    border-radius:0 0 30px 30px;padding:26px 18px 22px;margin:0 -14px 18px;
-    text-align:center;box-shadow:0 12px 35px rgba(30,136,229,.35)}
-  .avatar{width:92px;height:92px;border-radius:50%;margin:0 auto 8px;
-    background:rgba(255,255,255,.16);border:3px solid rgba(255,255,255,.6);
+  .hero{margin:0 -14px 16px;border-radius:0 0 30px 30px;overflow:hidden;
+    background:#0b1e38;box-shadow:0 12px 35px rgba(0,0,0,.35)}
+  .cover{height:150px;cursor:pointer;position:relative;
+    background:linear-gradient(135deg,#0d47a1,#1e88e5 55%,#00acc1);
+    background-size:cover;background-position:center}
+  .cover::after{content:'اضغط لتغيير صورة الغلاف';
+    position:absolute;bottom:10px;left:12px;font-size:12px;
+    background:rgba(0,0,0,.45);padding:5px 11px;border-radius:999px}
+  .profile-head{text-align:center;padding:0 18px 20px;margin-top:-46px;
+    position:relative}
+  .avatar{width:94px;height:94px;border-radius:50%;margin:0 auto 8px;
+    background:linear-gradient(145deg,#2196f3,#0d47a1);
+    border:4px solid #0b1e38;
     display:flex;align-items:center;justify-content:center;
     font-size:42px;font-weight:bold;overflow:hidden;cursor:pointer}
   .avatar img{width:100%;height:100%;object-fit:cover}
-  .photo-hint{color:#d6e9ff;font-size:13px;margin:0 0 8px}
+  .photo-hint{color:#90caf9;font-size:13px;margin:0}
   h1{font-size:25px;margin:6px 0 4px;line-height:1.5}
-  .subtitle{color:#d6e9ff;margin:0;font-size:14px}
+  .subtitle{color:#9db8d6;margin:0;font-size:14px}
   .page{display:none}
   .page.active{display:block;animation:pageIn .28s ease}
   @keyframes pageIn{
@@ -35,18 +43,22 @@
     border-radius:20px;padding:17px;line-height:1.9;
     box-shadow:0 8px 24px rgba(0,0,0,.25)}
   .info-row{display:flex;justify-content:space-between;gap:16px;
-    padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+    padding:13px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
   .info-row span{color:#9db8d6}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
   .stat{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
-    border-radius:18px;padding:20px 10px;text-align:center}
-  .stat .num{font-size:33px;font-weight:bold;margin-bottom:7px}
-  .stat .label{color:#c6d7ec;font-size:14px}
+    border-radius:17px;padding:16px 4px;text-align:center}
+  .stat .num{font-size:25px;font-weight:bold;margin-bottom:5px}
+  .stat .label{color:#c6d7ec;font-size:12px;line-height:1.5}
   .green{color:#35e0a1}.red{color:#ff7b8a}.blue{color:#64b5f6}
   .alert{display:none;background:rgba(255,193,7,.14);
     border:1px solid rgba(255,193,7,.55);color:#ffe082;
     border-radius:18px;padding:16px;line-height:1.9;margin-bottom:14px;
     font-weight:bold;text-align:center}
+  .assignment-alert{display:none;background:rgba(255,152,0,.15);
+    border:1px solid rgba(255,152,0,.6);color:#ffcc80;
+    border-radius:18px;padding:16px;line-height:1.9;margin:14px 0;
+    font-weight:bold;text-align:center;cursor:pointer}
   .news-item{background:rgba(33,150,243,.13);
     border:1px solid rgba(33,150,243,.45);border-radius:16px;
     padding:14px;margin:10px 0;line-height:1.8}
@@ -79,7 +91,6 @@
   th,td{padding:13px 6px;text-align:center;
     border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
   th{color:#64b5f6;background:rgba(255,255,255,.04)}
-  tr.today-row{background:rgba(33,150,243,.16);font-weight:bold}
   .badge{display:inline-block;padding:6px 16px;
     border-radius:999px;font-weight:bold}
   .present{background:rgba(0,200,120,.16);color:#35e0a1}
@@ -89,11 +100,34 @@
     border:1px solid rgba(255,255,255,.07);border-radius:16px;
     padding:14px;margin:10px 0;line-height:1.8}
   .item small{color:#bcd7f5;display:block}
-  .subject-head{display:flex;justify-content:space-between;align-items:center;
-    cursor:pointer;font-weight:bold;font-size:17px}
-  .subject-body{display:none;margin-top:8px}
-  .subject-body.open{display:block;animation:pageIn .22s ease}
-  .type-title{color:#64b5f6;font-weight:bold;margin-top:14px}
+  .day-card{background:#0b1e38;border:1px solid rgba(80,150,230,.28);
+    border-radius:20px;padding:16px;margin:12px 0}
+  .day-card.today{border-color:#35e0a1;
+    box-shadow:0 0 22px rgba(0,200,120,.22)}
+  .day-title{display:flex;justify-content:space-between;align-items:center;
+    font-size:19px;font-weight:bold;margin-bottom:10px}
+  .today-badge{background:rgba(0,200,120,.18);color:#35e0a1;
+    font-size:13px;padding:4px 13px;border-radius:999px}
+  .lecture-row{display:flex;gap:13px;padding:12px 0;
+    border-top:1px solid rgba(255,255,255,.07)}
+  .lecture-time{flex:none;width:86px;text-align:center;
+    background:rgba(33,150,243,.16);border-radius:13px;
+    padding:9px 4px;line-height:1.6;font-weight:bold;color:#90caf9}
+  .lecture-info{flex:1;line-height:1.7}
+  .lecture-info small{color:#bcd7f5;display:block}
+  .subjects-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .subject-card{background:linear-gradient(145deg,#102a49,#0b1e38);
+    border:1px solid rgba(100,181,246,.35);border-radius:19px;
+    padding:20px 13px;text-align:center;cursor:pointer;line-height:1.7}
+  .subject-card .icon{font-size:34px;display:block;margin-bottom:7px}
+  .subject-card small{color:#90caf9;display:block}
+  .types-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .type-card{background:linear-gradient(145deg,#102a49,#0b1e38);
+    border:1px solid rgba(100,181,246,.35);border-radius:19px;
+    padding:22px 10px;text-align:center;cursor:pointer;line-height:1.7}
+  .type-card .icon{font-size:36px;display:block;margin-bottom:7px}
+  .type-card small{color:#90caf9;display:block}
+  .back-btn{width:auto;padding:10px 18px;margin:0 0 12px}
   .friend-row{display:flex;align-items:center;gap:12px}
   .friend-avatar{width:52px;height:52px;border-radius:50%;flex:none;
     background:linear-gradient(145deg,#2196f3,#0d47a1);
@@ -101,6 +135,18 @@
     font-size:22px;font-weight:bold;overflow:hidden}
   .friend-avatar img{width:100%;height:100%;object-fit:cover}
   .friend-info{flex:1;line-height:1.6}
+  .profile-card{border-radius:20px;overflow:hidden;margin-top:14px;
+    background:#102a49;border:1px solid rgba(100,181,246,.35)}
+  .profile-cover{height:120px;
+    background:linear-gradient(135deg,#0d47a1,#1e88e5 55%,#00acc1);
+    background-size:cover;background-position:center}
+  .profile-body{text-align:center;padding:0 16px 18px;margin-top:-40px}
+  .profile-avatar{width:82px;height:82px;border-radius:50%;
+    margin:0 auto 8px;border:4px solid #102a49;overflow:hidden;
+    background:linear-gradient(145deg,#2196f3,#0d47a1);
+    display:flex;align-items:center;justify-content:center;
+    font-size:36px;font-weight:bold}
+  .profile-avatar img{width:100%;height:100%;object-fit:cover}
   #chatBox{display:none;margin-top:14px}
   #chatMessages{max-height:340px;overflow-y:auto;padding:6px 2px}
   .msg{max-width:82%;padding:11px 14px;border-radius:17px;
@@ -141,9 +187,12 @@
 
   <div id="register">
     <div class="hero">
-      <div class="avatar">P</div>
-      <h1>نبض 26</h1>
-      <p class="subtitle">PULSE 26 • سجل بياناتك مرة واحدة للدخول</p>
+      <div class="cover"></div>
+      <div class="profile-head">
+        <div class="avatar">P</div>
+        <h1>نبض 26</h1>
+        <p class="subtitle">PULSE 26 • سجل بياناتك مرة واحدة للدخول</p>
+      </div>
     </div>
     <div class="box">
       <input id="name" placeholder="الاسم الكامل">
@@ -168,55 +217,60 @@
 
   <div id="main" style="display:none">
     <div class="hero">
-      <div class="avatar" id="myAvatar"
-        onclick="document.getElementById('photoFile').click()">P</div>
-      <p class="photo-hint">اضغط الصورة عشان ترفع صورتك</p>
-      <input type="file" id="photoFile" accept="image/*" hidden>
-      <h1 id="studentName"></h1>
-      <p class="subtitle">نبض 26 • PULSE 26</p>
+      <div class="cover" id="myCover"
+        onclick="document.getElementById('coverFile').click()"></div>
+      <input type="file" id="coverFile" accept="image/*" hidden>
+      <div class="profile-head">
+        <div class="avatar" id="myAvatar"
+          onclick="document.getElementById('photoFile').click()">P</div>
+        <p class="photo-hint">اضغط الصورة عشان ترفع صورتك</p>
+        <input type="file" id="photoFile" accept="image/*" hidden>
+        <h1 id="studentName"></h1>
+        <p class="subtitle" id="studentSubtitle">نبض 26 • PULSE 26</p>
+      </div>
     </div>
 
     <div class="sync" id="syncStatus"></div>
 
     <div class="page active" id="page-home">
       <div class="alert" id="surpriseAlert"></div>
+      <div class="assignment-alert" id="assignmentAlert"
+        onclick="openPage('library')"></div>
       <div id="newsBox"></div>
 
+      <div class="section-title">محاضرات الليلة</div>
+      <div id="todayLectures">
+        <div class="box" style="text-align:center">جاري التحميل...</div>
+      </div>
+      <div class="box" id="todayStatus"
+        style="margin-top:12px;text-align:center">
+        جاري تحميل حالة اليوم...
+      </div>
+
+      <div class="section-title">حضوري</div>
+      <div class="stats-row">
+        <div class="stat"><div class="num green" id="attendedNum">-</div>
+          <div class="label">حضرت</div></div>
+        <div class="stat"><div class="num red" id="absentNum">-</div>
+          <div class="label">غبت</div></div>
+        <div class="stat"><div class="num blue" id="totalNum">-</div>
+          <div class="label">محاضرات معتمدة</div></div>
+        <div class="stat"><div class="num blue" id="percentNum">-</div>
+          <div class="label">النسبة</div></div>
+      </div>
+
+      <div class="section-title">جدول المحاضرات</div>
+      <div id="schedule">
+        <div class="box" style="text-align:center">جاري التحميل...</div>
+      </div>
+
+      <div class="section-title">معلوماتي</div>
       <div class="box">
         <div class="info-row"><span>رقم الطالب</span><b id="studentUid"></b></div>
         <div class="info-row"><span>رقم الهاتف</span><b id="studentPhone"></b></div>
         <div class="info-row"><span>التخصص</span><b id="studentDepartment"></b></div>
         <div class="info-row" style="border:none">
           <span>المستوى</span><b>المستوى الأول</b></div>
-      </div>
-
-      <div class="section-title">إحصائيات الحضور</div>
-      <div class="grid">
-        <div class="stat"><div class="num green" id="attendedNum">-</div>
-          <div class="label">أيام الحضور</div></div>
-        <div class="stat"><div class="num red" id="absentNum">-</div>
-          <div class="label">أيام الغياب</div></div>
-        <div class="stat"><div class="num blue" id="totalNum">-</div>
-          <div class="label">أيام التسجيل المعتمدة</div></div>
-        <div class="stat"><div class="num blue" id="percentNum">-</div>
-          <div class="label">نسبة الحضور</div></div>
-      </div>
-
-      <div class="box" id="todayStatus"
-        style="margin-top:14px;text-align:center">
-        جاري تحميل حالة اليوم...
-      </div>
-
-      <div class="section-title">جدول المحاضرات</div>
-      <div class="box" style="padding:4px 10px">
-        <table>
-          <thead>
-            <tr><th>اليوم</th><th>المحاضرة</th><th>الزمن</th><th>القاعة</th></tr>
-          </thead>
-          <tbody id="schedule">
-            <tr><td colspan="4">جاري التحميل...</td></tr>
-          </tbody>
-        </table>
       </div>
     </div>
 
@@ -248,12 +302,13 @@
     </div>
 
     <div class="page" id="page-friends">
-      <div class="section-title">إضافة صديق</div>
+      <div class="section-title">البحث عن صديق</div>
       <div class="box">
         <input id="friendUid" placeholder="رقم صاحبك الجامعي"
           inputmode="numeric">
-        <button onclick="sendFriendRequest()">إرسال طلب صداقة</button>
+        <button onclick="searchFriend()">بحث</button>
         <p id="friendMsg" style="text-align:center;font-weight:bold"></p>
+        <div id="friendResult"></div>
       </div>
 
       <div class="section-title">طلبات صداقة جاتك</div>
@@ -271,7 +326,8 @@
         <button class="alt" onclick="loadFriends()">تحديث الأصدقاء</button>
 
         <div id="chatBox">
-          <div class="type-title" id="chatTitle"></div>
+          <div class="section-title" id="chatTitle"
+            style="font-size:18px"></div>
           <div id="chatMessages"></div>
           <input id="chatInput" placeholder="اكتب رسالتك هنا">
           <button class="green-btn" onclick="sendMessage()">إرسال</button>
@@ -281,14 +337,27 @@
     </div>
 
     <div class="page" id="page-library">
-      <div class="section-title">المكتبة</div>
-      <div class="box">
+      <div id="libraryHome">
+        <div class="section-title">المكتبة</div>
         <input id="materialSearch"
-          placeholder="ابحث باسم المادة أو الشيت"
+          placeholder="ابحث باسم المادة أو الملف"
           oninput="drawMaterials()">
-        <div id="materialsList">
-          <p style="text-align:center">جاري تحميل المكتبة...</p>
-        </div>
+        <div id="searchResults"></div>
+        <div class="subjects-grid" id="subjectsGrid"></div>
+      </div>
+
+      <div id="librarySubject" style="display:none">
+        <button class="alt back-btn" onclick="backToSubjects()">
+          ← كل المواد</button>
+        <div class="section-title" id="librarySubjectTitle"></div>
+        <div class="types-grid" id="typesGrid"></div>
+      </div>
+
+      <div id="libraryFiles" style="display:none">
+        <button class="alt back-btn" onclick="backToTypes()">
+          ← أقسام المادة</button>
+        <div class="section-title" id="libraryFilesTitle"></div>
+        <div id="filesList"></div>
       </div>
 
       <div class="section-title">مساعد المواد</div>
@@ -364,7 +433,10 @@ const SUBJECTS = [
   "الرياضيات الأساسية",
   "مقدمة الإحصاء"
 ];
-const MATERIAL_TYPES = ["شيتات","كتب","امتحانات"];
+const SUBJECT_ICONS = ["🗣️","🎓","💬","∫","💻","➗","📊"];
+const MATERIAL_TYPES = ["شيتات","كتب","امتحانات","واجبات وتمارين"];
+const TYPE_ICONS = {"شيتات":"📄","كتب":"📚","امتحانات":"📝",
+  "واجبات وتمارين":"✏️"};
 
 firebase.initializeApp({
   apiKey: "AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
@@ -380,6 +452,7 @@ db.enablePersistence({synchronizeTabs:true}).catch(e => console.error(e));
 
 let scanner = null, syncing = false, materials = [];
 let currentMaterial = null, chatFriend = null, chatTimer = null;
+let librarySubject = null, searchedFriend = null;
 
 function openPage(name){
   document.querySelectorAll('.page')
@@ -485,7 +558,8 @@ async function saveStudent(){
   }
 
   const student = {name, uid, phone, department,
-    photo: existing ? (existing.photo || '') : ''};
+    photo: existing ? (existing.photo || '') : '',
+    cover: existing ? (existing.cover || '') : ''};
   const toSave = {...student};
   if(passwordHash){
     toSave.passwordHash = passwordHash;
@@ -584,12 +658,25 @@ window.addEventListener('online', syncPending);
 window.addEventListener('offline', updateSyncStatus);
 setInterval(syncPending, 15000);
 
-function drawMyAvatar(){
+function drawProfile(){
   const s = me();
-  const box = document.getElementById('myAvatar');
-  box.innerHTML = s && s.photo
+  document.getElementById('myAvatar').innerHTML = s && s.photo
     ? `<img src="${s.photo}" alt="">`
     : (s ? s.name.trim().charAt(0) : 'P');
+  document.getElementById('myCover').style.backgroundImage =
+    s && s.cover ? `url(${s.cover})` : '';
+}
+
+function saveProfileImage(field, dataUrl){
+  const s = me();
+  s[field] = dataUrl;
+  localStorage.setItem('student', JSON.stringify(s));
+  const pending = JSON.parse(
+    localStorage.getItem('pendingStudent') || '{}');
+  localStorage.setItem('pendingStudent',
+    JSON.stringify({...pending, ...s}));
+  drawProfile();
+  syncPending();
 }
 
 document.getElementById('photoFile').onchange = e => {
@@ -598,25 +685,32 @@ document.getElementById('photoFile').onchange = e => {
   const img = new Image();
   img.onload = () => {
     const canvas = document.createElement('canvas');
-    const size = 240;
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
+    canvas.width = 240;
+    canvas.height = 240;
     const side = Math.min(img.width, img.height);
-    ctx.drawImage(img,
+    canvas.getContext('2d').drawImage(img,
       (img.width - side) / 2, (img.height - side) / 2,
-      side, side, 0, 0, size, size);
-    const photo = canvas.toDataURL('image/jpeg', 0.72);
-    const s = me();
-    s.photo = photo;
-    localStorage.setItem('student', JSON.stringify(s));
-    const pending = JSON.parse(
-      localStorage.getItem('pendingStudent') || '{}');
-    localStorage.setItem('pendingStudent',
-      JSON.stringify({...pending, ...s}));
-    drawMyAvatar();
-    syncPending();
+      side, side, 0, 0, 240, 240);
+    saveProfileImage('photo', canvas.toDataURL('image/jpeg', 0.72));
     alert('اتحفظت صورتك ✅');
+  };
+  img.src = URL.createObjectURL(file);
+};
+
+document.getElementById('coverFile').onchange = e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 360;
+    const ratio = Math.max(900 / img.width, 360 / img.height);
+    const w = img.width * ratio, h = img.height * ratio;
+    canvas.getContext('2d').drawImage(img,
+      (900 - w) / 2, (360 - h) / 2, w, h);
+    saveProfileImage('cover', canvas.toDataURL('image/jpeg', 0.7));
+    alert('اتحفظت صورة الغلاف ✅');
   };
   img.src = URL.createObjectURL(file);
 };
@@ -633,10 +727,12 @@ function showMain(){
   document.getElementById('main').style.display = 'block';
   document.getElementById('bottomNav').style.display = 'grid';
   document.getElementById('studentName').textContent = s.name;
+  document.getElementById('studentSubtitle').textContent =
+    s.department + ' • المستوى الأول';
   document.getElementById('studentUid').textContent = s.uid;
   document.getElementById('studentPhone').textContent = s.phone;
   document.getElementById('studentDepartment').textContent = s.department;
-  drawMyAvatar();
+  drawProfile();
   updateSyncStatus();
   loadStats();
   loadMaterials();
@@ -656,10 +752,13 @@ function friendAvatar(person){
     `</div>`;
 }
 
-async function sendFriendRequest(){
+async function searchFriend(){
   const uid = document.getElementById('friendUid').value.trim();
   const msg = document.getElementById('friendMsg');
+  const result = document.getElementById('friendResult');
   const s = me();
+  result.innerHTML = '';
+  searchedFriend = null;
   if(!uid){
     msg.style.color = '#ff8fa0';
     msg.textContent = 'اكتب رقم صاحبك الجامعي';
@@ -671,7 +770,7 @@ async function sendFriendRequest(){
     return;
   }
   msg.style.color = '#fff';
-  msg.textContent = 'جاري البحث عن صاحبك...';
+  msg.textContent = 'جاري البحث...';
   try{
     const doc = await db.collection('students').doc(uid).get();
     if(!doc.exists){
@@ -679,7 +778,39 @@ async function sendFriendRequest(){
       msg.textContent = 'ما لقينا طالب بالرقم ده، يمكن لسه ما سجل في الموقع';
       return;
     }
-    const friend = doc.data();
+    searchedFriend = doc.data();
+    msg.textContent = '';
+    result.innerHTML = `
+      <div class="profile-card">
+        <div class="profile-cover"
+          style="${searchedFriend.cover
+            ? `background-image:url(${searchedFriend.cover})` : ''}"></div>
+        <div class="profile-body">
+          <div class="profile-avatar">
+            ${searchedFriend.photo
+              ? `<img src="${searchedFriend.photo}" alt="">`
+              : searchedFriend.name.trim().charAt(0)}
+          </div>
+          <b style="font-size:20px">${searchedFriend.name}</b><br>
+          <small style="color:#bcd7f5">
+            ${searchedFriend.department || ''} • ${searchedFriend.uid}
+          </small>
+          <button class="green-btn" onclick="sendFriendRequest()">
+            إضافة صديق</button>
+        </div>
+      </div>`;
+  }catch(e){
+    msg.style.color = '#ff8fa0';
+    msg.textContent = 'البحث ما تم، الشبكة ضعيفة، حاول تاني';
+  }
+}
+
+async function sendFriendRequest(){
+  const msg = document.getElementById('friendMsg');
+  const s = me();
+  if(!searchedFriend) return;
+  const uid = searchedFriend.uid;
+  try{
     const existing1 = await db.collection('friendRequests')
       .doc(s.uid + '_' + uid).get();
     const existing2 = await db.collection('friendRequests')
@@ -689,19 +820,22 @@ async function sendFriendRequest(){
         .data().status;
       msg.style.color = '#ffd54f';
       msg.textContent = status === 'accepted'
-        ? friend.name + ' صاحبك أصلاً ✅'
+        ? searchedFriend.name + ' صاحبك أصلاً ✅'
         : 'في طلب صداقة بينكم لسه ما اتقبل';
       return;
     }
     await db.collection('friendRequests').doc(s.uid + '_' + uid).set({
-      fromUid:s.uid, fromName:s.name, fromPhoto:s.photo || '',
-      toUid:uid, toName:friend.name, toPhoto:friend.photo || '',
+      fromUid:s.uid, fromName:s.name,
+      fromPhoto:s.photo || '', fromCover:s.cover || '',
+      toUid:uid, toName:searchedFriend.name,
+      toPhoto:searchedFriend.photo || '',
+      toCover:searchedFriend.cover || '',
       status:'pending', day:todayKey,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
-    document.getElementById('friendUid').value = '';
     msg.style.color = '#69f0ae';
-    msg.textContent = 'اترسل طلب الصداقة لـ ' + friend.name + ' ✅';
+    msg.textContent =
+      'اترسل طلب الصداقة لـ ' + searchedFriend.name + ' ✅';
     loadFriends();
   }catch(e){
     msg.style.color = '#ff8fa0';
@@ -731,15 +865,26 @@ async function loadFriends(){
     const pending = incoming.filter(r => r.status === 'pending');
     document.getElementById('incomingRequests').innerHTML =
       pending.length
-        ? pending.map(r => `<div class="item"><div class="friend-row">
-            ${friendAvatar({name:r.fromName, photo:r.fromPhoto})}
-            <div class="friend-info"><b>${r.fromName}</b><br>
-              <small>${r.fromUid}</small></div>
-          </div>
-          <button class="green-btn small-btn"
-            onclick="answerRequest('${r.id}','accepted')">قبول</button>
-          <button class="danger small-btn"
-            onclick="answerRequest('${r.id}','rejected')">رفض</button>
+        ? pending.map(r => `
+          <div class="profile-card">
+            <div class="profile-cover"
+              style="${r.fromCover
+                ? `background-image:url(${r.fromCover})` : ''}"></div>
+            <div class="profile-body">
+              <div class="profile-avatar">
+                ${r.fromPhoto
+                  ? `<img src="${r.fromPhoto}" alt="">`
+                  : r.fromName.trim().charAt(0)}
+              </div>
+              <b style="font-size:19px">${r.fromName}</b><br>
+              <small style="color:#bcd7f5">${r.fromUid}</small>
+              <div class="actions">
+                <button class="green-btn"
+                  onclick="answerRequest('${r.id}','accepted')">قبول</button>
+                <button class="danger"
+                  onclick="answerRequest('${r.id}','rejected')">رفض</button>
+              </div>
+            </div>
           </div>`).join('')
         : "<p style='text-align:center'>ما في طلبات جديدة</p>";
 
@@ -852,55 +997,111 @@ async function loadMaterials(){
     const snap = await db.collection('materials').get();
     materials = snap.docs.map(d => ({id:d.id, ...d.data()}));
     drawMaterials();
+    drawAssignmentAlert();
   }catch(e){
-    document.getElementById('materialsList').innerHTML =
+    document.getElementById('subjectsGrid').innerHTML =
       "<p style='text-align:center'>ما قدرنا نحمل المكتبة، الشبكة ضعيفة</p>";
   }
 }
-function toggleSubject(index){
-  document.getElementById('subject-' + index)
-    .classList.toggle('open');
+
+function drawAssignmentAlert(){
+  const assignments = materials
+    .filter(m => m.type === 'واجبات وتمارين')
+    .sort((a,b) => (b.day || '').localeCompare(a.day || ''));
+  const box = document.getElementById('assignmentAlert');
+  if(!assignments.length){
+    box.style.display = 'none';
+    return;
+  }
+  const latest = assignments[0];
+  box.style.display = 'block';
+  box.textContent =
+    '✏️ في واجب جديد: ' + latest.subject + ' - ' + latest.title +
+    '، اضغط هنا عشان تشوفو في المكتبة';
 }
+
+function materialFileHtml(m){
+  const index = materials.indexOf(m);
+  return `<div class="item">
+    <b>${TYPE_ICONS[m.type] || '📄'} ${m.title}</b>
+    <small>${m.subject} • ${m.type}` +
+    (m.description ? '<br>' + m.description : '') + `</small>
+    <div class="actions">
+      <button onclick="openMaterial(${index})">قراءة داخل الموقع</button>
+      <button class="green-btn"
+        onclick="downloadMaterial(${index})">تنزيل مباشر</button>
+    </div>
+  </div>`;
+}
+
 function drawMaterials(){
   const q = document.getElementById('materialSearch').value.trim();
-  document.getElementById('materialsList').innerHTML =
-    SUBJECTS.map((subject, subjectIndex) => {
-      const subjectMaterials = materials.filter(m =>
-        m.subject === subject &&
-        (!q || m.subject.includes(q) ||
-         (m.title || '').includes(q) ||
-         (m.type || '').includes(q)));
-      const total = subjectMaterials.length;
-      return `<div class="item">
-        <div class="subject-head"
-          onclick="toggleSubject(${subjectIndex})">
-          <span>📘 ${subject}</span><span>${total} ملف ▾</span>
-        </div>
-        <div class="subject-body ${q ? 'open' : ''}"
-          id="subject-${subjectIndex}">` +
-        MATERIAL_TYPES.map(type => {
-          const files = subjectMaterials.filter(m => m.type === type);
-          return `<div class="type-title">${type} (${files.length})</div>` +
-            (files.length
-              ? files.map(m => {
-                  const index = materials.indexOf(m);
-                  return `<div class="item">
-                    <b>${m.title}</b>
-                    ${m.description
-                      ? '<small>' + m.description + '</small>' : ''}
-                    <div class="actions">
-                      <button onclick="openMaterial(${index})">
-                        قراءة داخل الموقع</button>
-                      <button class="green-btn"
-                        onclick="downloadMaterial(${index})">
-                        تنزيل مباشر</button>
-                    </div>
-                  </div>`;
-                }).join('')
-              : "<small>ما في ملفات لسه</small>");
-        }).join('') +
-        `</div></div>`;
+  const results = q
+    ? materials.filter(m =>
+        m.subject.includes(q) ||
+        (m.title || '').includes(q) ||
+        (m.type || '').includes(q))
+    : [];
+  document.getElementById('searchResults').innerHTML = q
+    ? (results.length
+        ? results.map(materialFileHtml).join('')
+        : "<p style='text-align:center'>ما لقينا ملفات بالبحث ده</p>")
+    : '';
+
+  document.getElementById('subjectsGrid').innerHTML =
+    SUBJECTS.map((subject, i) => {
+      const count =
+        materials.filter(m => m.subject === subject).length;
+      return `<div class="subject-card"
+          onclick="openSubject(${i})">
+          <span class="icon">${SUBJECT_ICONS[i]}</span>
+          <b>${subject}</b>
+          <small>${count} ملف</small>
+        </div>`;
     }).join('');
+}
+
+function openSubject(index){
+  librarySubject = SUBJECTS[index];
+  document.getElementById('libraryHome').style.display = 'none';
+  document.getElementById('libraryFiles').style.display = 'none';
+  document.getElementById('librarySubject').style.display = 'block';
+  document.getElementById('librarySubjectTitle').textContent =
+    SUBJECT_ICONS[index] + ' ' + librarySubject;
+  document.getElementById('typesGrid').innerHTML =
+    MATERIAL_TYPES.map(type => {
+      const count = materials.filter(m =>
+        m.subject === librarySubject && m.type === type).length;
+      return `<div class="type-card" onclick="openType('${type}')">
+          <span class="icon">${TYPE_ICONS[type]}</span>
+          <b>${type}</b>
+          <small>${count} ملف</small>
+        </div>`;
+    }).join('');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function openType(type){
+  document.getElementById('librarySubject').style.display = 'none';
+  document.getElementById('libraryFiles').style.display = 'block';
+  document.getElementById('libraryFilesTitle').textContent =
+    TYPE_ICONS[type] + ' ' + type + ' - ' + librarySubject;
+  const files = materials.filter(m =>
+    m.subject === librarySubject && m.type === type);
+  document.getElementById('filesList').innerHTML = files.length
+    ? files.map(materialFileHtml).join('')
+    : "<div class='box' style='text-align:center'>ما في ملفات هنا لسه</div>";
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function backToSubjects(){
+  document.getElementById('librarySubject').style.display = 'none';
+  document.getElementById('libraryFiles').style.display = 'none';
+  document.getElementById('libraryHome').style.display = 'block';
+}
+function backToTypes(){
+  document.getElementById('libraryFiles').style.display = 'none';
+  document.getElementById('librarySubject').style.display = 'block';
 }
 
 function driveFileId(url){
@@ -1016,6 +1217,16 @@ function askAssistant(){
        قراءة الملف داخل الموقع</button>`;
 }
 
+function lectureRowHtml(x){
+  return `<div class="lecture-row">
+    <div class="lecture-time">${x.from}<br>${x.to}</div>
+    <div class="lecture-info">
+      <b>${x.subject || 'محاضرة'}</b>
+      <small>${x.hall ? '📍 ' + x.hall : ''}</small>
+    </div>
+  </div>`;
+}
+
 async function loadStats(){
   const s = me();
   if(!s) return;
@@ -1092,15 +1303,36 @@ async function loadStats(){
       (total ? Math.round(attended * 100 / total) : 0) + '%';
 
     const today = new Date();
-    document.getElementById('schedule').innerHTML = lectures.length
-      ? lectures.map(x => `
-          <tr class="${x.day === today.getDay() ? 'today-row' : ''}">
-            <td>${DAY_NAMES[x.day]}</td>
-            <td>${x.subject || '-'}</td>
-            <td>${x.from || ''} - ${x.to || ''}</td>
-            <td>${x.hall || '-'}</td>
-          </tr>`).join('')
-      : '<tr><td colspan="4">لسه ما اتحدد الجدول من الإدارة</td></tr>';
+    const todaysLectures =
+      lectures.filter(x => x.day === today.getDay());
+    document.getElementById('todayLectures').innerHTML =
+      todaysLectures.length
+        ? `<div class="day-card today">
+             <div class="day-title">
+               <span>${DAY_NAMES[today.getDay()]}</span>
+               <span class="today-badge">الليلة</span>
+             </div>
+             ${todaysLectures.map(lectureRowHtml).join('')}
+           </div>`
+        : `<div class="box" style="text-align:center">
+             الليلة ما عندك محاضرات 🎉</div>`;
+
+    const daysWithLectures =
+      [...new Set(lectures.map(x => x.day))].sort();
+    document.getElementById('schedule').innerHTML =
+      daysWithLectures.length
+        ? daysWithLectures.map(day => `
+            <div class="day-card ${day === today.getDay() ? 'today' : ''}">
+              <div class="day-title">
+                <span>${DAY_NAMES[day]}</span>
+                ${day === today.getDay()
+                  ? '<span class="today-badge">الليلة</span>' : ''}
+              </div>
+              ${lectures.filter(x => x.day === day)
+                .map(lectureRowHtml).join('')}
+            </div>`).join('')
+        : `<div class="box" style="text-align:center">
+             لسه ما اتحدد الجدول من الإدارة</div>`;
 
     const statusBox = document.getElementById('todayStatus');
     if(cancelled.includes(todayKey)){
