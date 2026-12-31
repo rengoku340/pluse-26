@@ -362,7 +362,7 @@
         <div id="offlineList"><p style="text-align:center">أي كتاب تنزلو بيتحفظ هنا ويفتح بدون نت</p></div>
         <button class="alt" onclick="drawOffline()">تحديث القائمة</button>
       </div>
-      <div class="section-title">مساعد المواد</div>
+      <div class="section-title" id="aiAssistant">🤖 مساعد الذكاء الصناعي</div>
       <div class="box">
         🤖 مساعد ذكاء صناعي مجاني: اسأل عن المواد أو الدراسة أو التطبيق، وحيجاوبك بالعربي.
         <input id="assistantQuestion" placeholder="مثال: شنو هي المصفوفة؟">
@@ -374,6 +374,7 @@
     <div class="page" id="page-more">
       <div class="section-title">المزيد</div>
       <div class="menu-grid">
+        <div class="menu-card" onclick="openPage('library');setTimeout(()=>goSection('aiAssistant'),300)"><span class="icon">🤖</span><b>مساعد ذكاء صناعي</b><small>اسأل أي حاجة</small></div>
         <div class="menu-card" onclick="goSection('moreSettings')"><span class="icon">⚙️</span><b>الإعدادات</b><small>المظهر والخيارات</small></div>
         <div class="menu-card" onclick="goSection('moreGpa')"><span class="icon">🧮</span><b>حاسبة المعدل</b><small>GPA</small></div>
         <div class="menu-card" onclick="goSection('moreNotes')"><span class="icon">📝</span><b>ملاحظاتي</b><small>خاصة بيك</small></div>
