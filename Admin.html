@@ -567,7 +567,7 @@ async function unlockAdminFingerprint(){
 }
 
 function enterApp(){
-  setTimeout(syncPendingSession,1500);
+  setTimeout(()=>{syncPendingSession();syncCardQueue();},1500);
   localStorage.setItem('pulseAdmin',JSON.stringify(currentAdmin));
   document.getElementById('login').style.display='none';
   document.getElementById('app').style.display='block';
@@ -984,13 +984,12 @@ async function scanCard(){
   const btn=document.getElementById('cardBtn');
   const stopBtn=document.getElementById('stopCardBtn');
   const msg=document.getElementById('cardMsg');
-  if(!todaySession){msg.style.color='#ff8fa0';msg.textContent='فعل حضور الليلة أولاً من فوق';return;}
   try{
     btn.disabled=true;btn.textContent='الكاميرا شغالة، وجهها لبطاقة الطالب...';
     stopBtn.style.display='block';
     cardScanner=new Html5Qrcode('cardReader');
     await cardScanner.start({facingMode:'environment'},{fps:10,qrbox:250},
-      async code=>{await stopCardScan();recordCard(code);},()=>{});
+      code=>{recordCard(code);},()=>{});
   }catch(e){
     btn.disabled=false;btn.textContent='فتح كاميرا مسح البطاقة';
     stopBtn.style.display='none';
@@ -1004,28 +1003,51 @@ async function stopCardScan(){
   cardScanner=null;btn.disabled=false;btn.textContent='فتح كاميرا مسح البطاقة';
   stopBtn.style.display='none';
 }
+let lastCardUid='',lastCardAt=0;
 async function recordCard(code){
   const msg=document.getElementById('cardMsg');
   const match=code.match(/\d{10}/);
   if(!match){msg.style.color='#ff8fa0';msg.textContent='الكود ما فيهو رقم جامعي واضح';return;}
   const uid=match[0];
-  msg.style.color='#fff';msg.textContent='جاري تسجيل حضور الرقم '+uid+'...';
-  try{
-    const studentDoc=await db.collection('students').doc(uid).get();
-    const s=studentDoc.exists?studentDoc.data():{name:'طالب '+uid,uid,phone:'',department:''};
-    const ref=db.collection('attendance').doc(uid+'_'+todayKey);
-    const old=await ref.get();
-    if(old.exists){msg.style.color='#ffd54f';msg.textContent=s.name+' مسجل حضورو أصلاً ✓';return;}
-    await ref.set({
-      name:s.name,uid,phone:s.phone||'',department:s.department||'',
-      day:todayKey,subject:todaySubject||'',
-      time:new Date().toLocaleTimeString('ar-EG'),method:'بطاقة جامعية',
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    await logAction('تسجيل حضور بالبطاقة',s.name+' '+uid);
-    msg.style.color='#35e0a1';msg.textContent='تم تسجيل حضور '+s.name+' ✅';
-    if(navigator.vibrate)navigator.vibrate(180);
-  }catch(e){msg.style.color='#ff8fa0';msg.textContent='ما اتسجل، الشبكة ضعيفة';}
+  if(uid===lastCardUid&&Date.now()-lastCardAt<4000)return;
+  lastCardUid=uid;lastCardAt=Date.now();
+  const queue=JSON.parse(localStorage.getItem('pendingCardAttendance')||'[]');
+  if(queue.some(x=>x.uid===uid&&x.day===todayKey)){
+    msg.style.color='#ffd54f';msg.textContent=uid+' محفوظ أصلاً وبيترفع ✓';return;
+  }
+  queue.push({uid,day:todayKey,subject:todaySubject||document.getElementById('sessionSubject').value,
+    time:new Date().toLocaleTimeString('ar-EG')});
+  localStorage.setItem('pendingCardAttendance',JSON.stringify(queue));
+  if(navigator.vibrate)navigator.vibrate(180);
+  msg.style.color='#35e0a1';
+  msg.textContent='تم حفظ حضور '+uid+' ✅ ('+queue.length+' في الانتظار) امسح البطاقة البعدها';
+  syncCardQueue();
 }
+async function syncCardQueue(){
+  if(!navigator.onLine||!currentAdmin)return;
+  let queue=JSON.parse(localStorage.getItem('pendingCardAttendance')||'[]');
+  if(!queue.length)return;
+  const remaining=[];
+  for(const item of queue){
+    try{
+      const studentDoc=await db.collection('students').doc(item.uid).get();
+      const st=studentDoc.exists?studentDoc.data():{name:'طالب '+item.uid,phone:'',department:''};
+      const ref=db.collection('attendance').doc(item.uid+'_'+item.day);
+      const old=await ref.get();
+      if(!old.exists)await ref.set({
+        name:st.name,uid:item.uid,phone:st.phone||'',department:st.department||'',
+        day:item.day,subject:item.subject||'',time:item.time,method:'بطاقة جامعية',
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    }catch(e){remaining.push(item);}
+  }
+  localStorage.setItem('pendingCardAttendance',JSON.stringify(remaining));
+  if(!remaining.length){
+    const msg=document.getElementById('cardMsg');
+    if(msg){msg.style.color='#35e0a1';msg.textContent='كل حضور البطاقات اترفع ✅';}
+    loadDashboard();
+  }
+}
+window.addEventListener('online',syncCardQueue);
 
 function setPeriod(value){
   period=value;
