@@ -885,11 +885,16 @@ async function loadCancellations(){
   }catch(e){}
 }
 
+let qrTimer=null;
 function showQR(){
-  const code="TENDZ-BAHRI-"+todayKey;
+  const t=new Date();
+  const win=Math.floor((t.getHours()*60+t.getMinutes())/10);
+  const code="TENDZ-BAHRI-"+todayKey+"-"+win;
   const box=document.getElementById('qr');box.innerHTML="";
   new QRCode(box,{text:code,width:240,height:240});
-  document.getElementById('qrText').textContent="كود الليلة: "+code;
+  document.getElementById('qrText').textContent="كود الحضور بيتجدد كل 10 دقائق 🔄";
+  clearTimeout(qrTimer);
+  qrTimer=setTimeout(showQR,(10-(t.getMinutes()%10))*60*1000-t.getSeconds()*1000+1000);
 }
 function hideQR(){
   document.getElementById('qr').innerHTML="<p style='color:#123;padding:20px'>لسه ما أنشأت QR الليلة</p>";
@@ -966,7 +971,7 @@ async function deleteSession(){
   await logAction('إلغاء تفعيل حضور',todayKey);loadDashboard();
 }
 function downloadQR(){
-  if(!todaySession)return alert('أنشئ QR الليلة أولاً');
+  if(!document.querySelector('#qr img,#qr canvas'))return alert('أنشئ QR الليلة أولاً');
   const img=document.querySelector('#qr img');
   const canvas=document.querySelector('#qr canvas');
   if(!img&&!canvas)return alert('الكود لسه ما ظهر');
