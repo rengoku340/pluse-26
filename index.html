@@ -1769,6 +1769,15 @@ window.addEventListener('popstate',e=>{
   const page=(e.state&&e.state.page)||location.hash.replace('#','')||'home';
   if(document.getElementById('page-'+page))openPage(page,true);
 });
+// Admin previewing as student (even from an older cached Admin page):
+// build the student session from the saved admin identity, no re-login.
+if(sessionStorage.getItem('enterAsStudent')&&!me()){
+  try{
+    const adm=JSON.parse(localStorage.getItem('pulseAdmin')||'null');
+    if(adm&&adm.uid)sessionStorage.setItem('student',JSON.stringify({
+      name:adm.name||'طالب',uid:adm.uid,phone:'',email:'',department:'',photo:'',cover:''}));
+  }catch(e){}
+}
 if(me())showMain();else showAuth('login');
 </script>
 </body>

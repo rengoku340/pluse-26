@@ -590,7 +590,7 @@ function enterAsStudent(){
   sessionStorage.setItem('student',JSON.stringify({
     name:currentAdmin.name,uid:currentAdmin.uid,phone:'',email:'',
     department:'',photo:'',cover:''}));
-  location.href='index.html';
+  location.href='index.html?student=1';
 }
 function adminLogout(){
   firebase.auth().signOut().catch(()=>{});
