@@ -228,6 +228,7 @@
         <button id="loginBtn" onclick="loginStudent()">دخول</button>
         <button class="green-btn" id="fingerprintBtn" style="display:none" onclick="unlockWithFingerprint()">👆 الدخول بالبصمة</button>
         <p style="text-align:center;color:#9db8d6">نسيت كلمة السر؟ كلم الإدارة تصفرها ليك</p>
+        <button class="alt" onclick="location.href='Admin.html'">👑 دخول الإدارة</button>
       </div>
       <p id="authMsg"></p>
     </div>
@@ -648,8 +649,8 @@ async function loginStudent(){
     if(data.authUid&&!authUid){btn.disabled=false;
       return authMessage('كلمة السر غلط');}
     if(authUid){
-      await db.collection('students').doc(data.uid).set(
-        {authUid,passwordHash:firebase.firestore.FieldValue.delete()},{merge:true});
+      try{await db.collection('students').doc(data.uid).set(
+        {authUid,passwordHash:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
     }else if(!data.passwordHash){
       await db.collection('students').doc(data.uid).set({passwordHash},{merge:true});
     }
@@ -657,7 +658,10 @@ async function loginStudent(){
     saveSession({name:data.name,uid:data.uid,phone:data.phone||'',email:data.email||'',
       department:data.department||'',photo:safeUrl(data.photo||''),cover:safeUrl(data.cover||'')},remember);
     btn.disabled=false;showMain();
-  }catch(e){btn.disabled=false;authMessage('الدخول ما تم، الشبكة ضعيفة، حاول تاني');}
+  }catch(e){btn.disabled=false;
+    authMessage(e&&e.code==='permission-denied'
+      ?'الدخول اترفض من قواعد الأمان، كلم الإدارة'
+      :'الدخول ما تم، الشبكة ضعيفة، حاول تاني');}
 }
 
 function bufferToBase64(buffer){return btoa(String.fromCharCode(...new Uint8Array(buffer)));}
