@@ -1,10 +1,9 @@
-const CACHE = 'tendz-v1';
+const CACHE = 'tendz-v2';
 const CORE_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './icon.svg'
 ];
 
 self.addEventListener('install', event => {

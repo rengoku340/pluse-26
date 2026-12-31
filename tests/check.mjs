@@ -30,8 +30,7 @@ assert.match(read('sw.js'), /tendz-v[0-9]+/, 'service worker cache version must 
 const manifest = JSON.parse(read('manifest.json'));
 assert.equal(manifest.lang, 'ar');
 assert.equal(manifest.dir, 'rtl');
-assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'));
-assert.ok(manifest.icons.some(icon => icon.sizes === '512x512'));
+assert.ok(manifest.icons.some(icon => icon.src === 'icon.svg' && icon.sizes === 'any'));
 
 const rules = read('firestore.rules');
 assert.match(rules, /allow read, write: if false;/, 'Firestore rules must deny by default');
