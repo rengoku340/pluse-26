@@ -12,6 +12,7 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@16.0.2/dist/iife/sdk.js"></script>
 <style>
@@ -347,6 +348,7 @@ firebase.initializeApp({
   appId:"1:579471941126:web:db8672d67f54d6cb4c6d87"
 });
 const db=firebase.firestore();
+const auth=firebase.auth();
 const appwriteClient=new Appwrite.Client()
   .setEndpoint('https://fra.cloud.appwrite.io/v1')
   .setProject('6b33bf7000052ac7f45c');
@@ -417,6 +419,25 @@ async function sha256Hex(str){
   return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 
+
+function authEmail(uid,role){return uid+'@'+role+'.tendz.app';}
+async function ensureAuthAccount(uid,password,role){
+  // Firebase Auth is the real credential store. Legacy passwordHash login is
+  // only a migration bridge until Email/Password is enabled in the console.
+  try{
+    const cred=await firebase.auth().signInWithEmailAndPassword(authEmail(uid,role),password);
+    return cred.user.uid;
+  }catch(e){
+    if(e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'||e.code==='auth/invalid-login-credentials'){
+      try{
+        const cred=await firebase.auth().createUserWithEmailAndPassword(authEmail(uid,role),password);
+        return cred.user.uid;
+      }catch(e2){return null;}
+    }
+    return null;
+  }
+}
+
 async function adminLogin(){
   const name=document.getElementById('loginName').value.trim();
   const uid=document.getElementById('loginUid').value.trim();
@@ -431,9 +452,17 @@ async function adminLogin(){
     }
     const d=doc.data();
     const passHash=await sha256Hex('PULSE26-ADMIN-'+password);
-    const valid=Boolean(d.passwordHash&&d.passwordHash===passHash);
-    if(!valid){
+    const legacyValid=Boolean(d.passwordHash&&d.passwordHash===passHash);
+    if(d.passwordHash&&!legacyValid){
       msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
+    }
+    const authUid=await ensureAuthAccount(uid,password,'admins');
+    if(!legacyValid&&!authUid){
+      msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
+    }
+    if(authUid){
+      await db.collection('admins').doc(uid).set(
+        {authUid,passwordHash:firebase.firestore.FieldValue.delete()},{merge:true});
     }
     currentAdmin={
       name:name||d.name||(uid===SUPER_ADMIN_UID?SUPER_ADMIN_NAME:uid),
@@ -511,6 +540,7 @@ function enterAsStudent(){
   sessionStorage.setItem('enterAsStudent','1');location.href='index.html';
 }
 function adminLogout(){
+  firebase.auth().signOut().catch(()=>{});
   localStorage.removeItem('pulseAdmin');localStorage.removeItem('student');
   sessionStorage.removeItem('student');sessionStorage.removeItem('enterAsStudent');
   location.href='index.html';
@@ -519,8 +549,12 @@ async function changeMyPassword(){
   const password=document.getElementById('newAdminPassword').value;
   if(!password||password.length<8)return alert('اكتب كلمة سر جديدة (8 أحرف على الأقل)');
   try{
-    const passwordHash=await sha256Hex('PULSE26-ADMIN-'+password);
-    await db.collection('admins').doc(currentAdmin.uid).set({passwordHash},{merge:true});
+    if(firebase.auth().currentUser){
+      await firebase.auth().currentUser.updatePassword(password);
+    }else{
+      const passwordHash=await sha256Hex('PULSE26-ADMIN-'+password);
+      await db.collection('admins').doc(currentAdmin.uid).set({passwordHash},{merge:true});
+    }
     await logAction('تغيير كلمة سر','غير كلمة سر حسابو');
     document.getElementById('newAdminPassword').value='';
     alert('اتغيرت كلمة سرك ✅');

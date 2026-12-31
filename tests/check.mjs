@@ -32,6 +32,10 @@ assert.equal(manifest.lang, 'ar');
 assert.equal(manifest.dir, 'rtl');
 assert.ok(manifest.icons.some(icon => icon.src === 'icon.svg' && icon.sizes === 'any'));
 
+for (const page of ['index.html','Admin.html']) {
+  assert.match(read(page), /firebase-auth-compat\.js/, page+' must load Firebase Auth');
+  assert.match(read(page), /ensureAuthAccount/, page+' must migrate accounts to Firebase Auth');
+}
 const rules = read('firestore.rules');
 assert.match(rules, /allow read, write: if false;/, 'Firestore rules must deny by default');
 assert.match(rules, /request\.auth\.token\.get\('role'/, 'admin access must come from Auth claims');

@@ -13,6 +13,7 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@16.0.2/dist/iife/sdk.js"></script>
 <style>
@@ -445,6 +446,7 @@ firebase.initializeApp({
   appId:"1:579471941126:web:db8672d67f54d6cb4c6d87"
 });
 const db=firebase.firestore();
+const auth=firebase.auth();
 db.enablePersistence({synchronizeTabs:true}).catch(e=>console.error(e));
 
 const appwriteClient=new Appwrite.Client()
@@ -504,6 +506,25 @@ async function hashPassword(password){
   const hash=await crypto.subtle.digest('SHA-256',data);
   return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
+
+function authEmail(uid,role){return uid+'@'+role+'.tendz.app';}
+async function ensureAuthAccount(uid,password,role){
+  // Firebase Auth is the real credential store. Legacy passwordHash login is
+  // only a migration bridge until Email/Password is enabled in the console.
+  try{
+    const cred=await firebase.auth().signInWithEmailAndPassword(authEmail(uid,role),password);
+    return cred.user.uid;
+  }catch(e){
+    if(e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'||e.code==='auth/invalid-login-credentials'){
+      try{
+        const cred=await firebase.auth().createUserWithEmailAndPassword(authEmail(uid,role),password);
+        return cred.user.uid;
+      }catch(e2){return null;}
+    }
+    return null;
+  }
+}
+
 function withTimeout(promise,ms){
   return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),ms))]);
 }
@@ -538,8 +559,10 @@ async function saveStudent(){
   const student={name,uid,phone,email,department,
     photo:existing?safeUrl(existing.photo||''):'',cover:existing?safeUrl(existing.cover||''):''};
   sessionStorage.removeItem('enterAsStudent');
+  const authUid=await ensureAuthAccount(uid,password,'students');
   saveSession(student,remember);
-  localStorage.setItem('pendingStudent',JSON.stringify({...student,passwordHash}));
+  localStorage.setItem('pendingStudent',JSON.stringify(
+    authUid?{...student,authUid}:{...student,passwordHash}));
   btn.disabled=false;showMain();syncPending();
 }
 
@@ -562,7 +585,13 @@ async function loginStudent(){
     const passwordHash=await hashPassword(password);
     if(data.passwordHash&&data.passwordHash!==passwordHash){btn.disabled=false;
       return authMessage('كلمة السر غلط');}
-    if(!data.passwordHash){
+    const authUid=await ensureAuthAccount(data.uid,password,'students');
+    if(data.authUid&&!authUid){btn.disabled=false;
+      return authMessage('كلمة السر غلط');}
+    if(authUid){
+      await db.collection('students').doc(data.uid).set(
+        {authUid,passwordHash:firebase.firestore.FieldValue.delete()},{merge:true});
+    }else if(!data.passwordHash){
       await db.collection('students').doc(data.uid).set({passwordHash},{merge:true});
     }
     sessionStorage.removeItem('enterAsStudent');

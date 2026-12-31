@@ -5,15 +5,16 @@
 
 ## الخطر الحالي
 
-- تسجيل الدخول الحالي يقرأ بيانات الطالب أو الأدمن من Firestore ثم يقارن
-  هاش كلمة السر داخل المتصفح.
-- لا يوجد Firebase Authentication في الكود الحالي.
+- الكود يربط Firebase Authentication بتسجيل الطلاب والأدمن، ويرحّل الحساب
+  القديم تلقائيًا عند أول دخول صحيح ثم يحذف `passwordHash` من Firestore.
+- الترحيل يعمل فقط بعد تفعيل Email/Password في Firebase Console؛ قبل ذلك
+  يبقى الدخول القديم بهاش SHA-256 داخل المتصفح كجسر مؤقت.
 - لذلك تعتمد الحماية الفعلية على قواعد Firestore وAppwrite الحالية، ويجب
   مراجعتها في لوحات التحكم قبل أي نشر.
 
 ## قبل النشر
 
-1. فعّل Firebase Authentication واختر طريقة الدخول النهائية.
+1. فعّل Email/Password في Firebase Authentication من لوحة التحكم.
 2. اجعل مستند الطالب في `students` بمعرّف Firebase Auth uid، واحفظ الرقم
    الجامعي كحقل مستقل مع منع التكرار.
 3. امنح الأدمن Custom Claim باسم `role` بقيمة `admin` أو `super`.
