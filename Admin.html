@@ -293,6 +293,7 @@
     <div class="page" id="page-more">
       <div class="section-title">المزيد</div>
       <div class="grid">
+        <div class="menu-card" onclick="goSection('moreAi')"><span class="icon">🤖</span><b>مساعد ذكاء صناعي</b><small>اسأل أي حاجة</small></div>
         <div class="menu-card" onclick="goSection('moreComplaints')"><span class="icon">💬</span><b>الشكاوى</b><small id="menuComplaints">رسائل الطلاب</small></div>
         <div class="menu-card" onclick="goSection('morePolls')"><span class="icon">🗳️</span><b>الاستفتاءات</b><small>تصويت الطلاب</small></div>
         <div class="menu-card" onclick="goSection('moreNews')"><span class="icon">📰</span><b>نشر خبر</b><small>إعلان للطلاب</small></div>
@@ -300,6 +301,13 @@
         <div class="menu-card" onclick="goSection('moreAdmins')"><span class="icon">👑</span><b>الأدمنات</b><small>صلاحيات الإدارة</small></div>
         <div class="menu-card" onclick="goSection('moreLogs')"><span class="icon">🧾</span><b>سجل التغييرات</b><small>منو عمل شنو</small></div>
         <div class="menu-card" onclick="goSection('moreAccount')"><span class="icon">⚙️</span><b>حسابي</b><small>بصمة وكلمة سر</small></div>
+      </div>
+
+      <div class="section-title" id="moreAi">🤖 مساعد الذكاء الصناعي</div>
+      <div class="box">
+        <input id="adminAiQuestion" placeholder="اسأل عن الإدارة أو الدراسة أو أي حاجة">
+        <button class="green" onclick="askAdminAi()">اسأل المساعد</button>
+        <div id="adminAiAnswer" style="line-height:1.9"></div>
       </div>
 
       <div class="section-title" id="moreComplaints">💬 الشكاوى</div>
@@ -976,6 +984,19 @@ function downloadQR(){
   a.download='tendz-qr-'+todayKey+'.png';a.click();
 }
 
+async function askAdminAi(){
+  const q=document.getElementById('adminAiQuestion').value.trim();
+  const box=document.getElementById('adminAiAnswer');
+  if(!q){box.textContent='اكتب سؤالك أولاً';return;}
+  box.textContent='🤖 بفكر...';
+  try{
+    const prompt='انت مساعد ذكاء صناعي لإدارة تطبيق tendz لطلاب جامعة بحري. جاوب بالعربية البسيطة وباختصار مفيد. السؤال: '+q;
+    const res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai',
+      {signal:AbortSignal.timeout(45000)});
+    if(!res.ok)throw new Error('ai');
+    box.innerHTML=escapeHtml((await res.text()).trim()).replace(/\n/g,'<br>');
+  }catch(e){box.textContent='المساعد ما قدر يرد هسي، الشبكة ضعيفة. حاول تاني.';}
+}
 function setPeriod(value){
   period=value;
   document.querySelectorAll('.periods button').forEach(b=>b.classList.remove('active'));
