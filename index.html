@@ -650,7 +650,7 @@ async function loginStudent(){
       return authMessage('كلمة السر غلط');}
     if(authUid){
       try{await db.collection('students').doc(data.uid).set(
-        {authUid,passwordHash:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
+        {authUid,passwordHash:firebase.firestore.FieldValue.delete(),password:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
     }else if(!data.passwordHash){
       await db.collection('students').doc(data.uid).set({passwordHash},{merge:true});
     }

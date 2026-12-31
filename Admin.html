@@ -502,7 +502,7 @@ async function adminLogin(){
     }
     if(authUid){
       try{await db.collection('admins').doc(uid).set(
-        {authUid,passwordHash:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
+        {authUid,passwordHash:firebase.firestore.FieldValue.delete(),password:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
     }
     currentAdmin={
       name:name||d.name||(uid===SUPER_ADMIN_UID?SUPER_ADMIN_NAME:uid),
