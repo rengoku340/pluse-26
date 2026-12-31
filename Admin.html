@@ -164,6 +164,7 @@
         <div id="qr"><p style="color:#123;padding:20px">لسه ما أنشأت QR الليلة</p></div>
         <p id="qrText"></p>
         <button class="green" id="createBtn" onclick="createSession()">إنشاء QR وتفعيل حضور الليلة</button>
+        <button class="alt" onclick="showOfflineQR()">📴 توليد QR أوفلاين (بدون نت)</button>
         <button class="alt" onclick="downloadQR()">تنزيل صورة QR</button>
         <button class="red" id="deleteSessionBtn" style="display:none" onclick="deleteSession()">إلغاء تفعيل الليلة، ما تحسب غياب</button>
       </div>
@@ -566,6 +567,7 @@ async function unlockAdminFingerprint(){
 }
 
 function enterApp(){
+  setTimeout(syncPendingSession,1500);
   localStorage.setItem('pulseAdmin',JSON.stringify(currentAdmin));
   document.getElementById('login').style.display='none';
   document.getElementById('app').style.display='block';
@@ -918,10 +920,36 @@ function updateSessionUI(){
     deleteBtn.style.display='none';hideQR();
   }
 }
+function showOfflineQR(){
+  // QR code is derived from today's date only, so it can be generated
+  // with no network. Students scan it and their attendance queues on
+  // their phones until the network returns.
+  showQR();
+  const subject=document.getElementById('sessionSubject').value;
+  localStorage.setItem('pendingSession',JSON.stringify({day:todayKey,subject}));
+  const status=document.getElementById('sessionStatus');
+  status.textContent='📴 QR أوفلاين جاهز لمادة '+subject+'، الطلاب يمسحوه وحضورهم حيتحفظ في تلفوناتهم ويترفع أول ما الشبكة ترجع';
+  status.style.color='#ffd54f';
+  syncPendingSession();
+}
+async function syncPendingSession(){
+  const raw=localStorage.getItem('pendingSession');
+  if(!raw||!navigator.onLine||!currentAdmin)return;
+  try{
+    const pending=JSON.parse(raw);
+    await db.collection('sessions').doc(pending.day).set({
+      day:pending.day,subject:pending.subject,createdBy:currentAdmin.name,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    localStorage.removeItem('pendingSession');
+    if(pending.day===todayKey){todaySession=true;todaySubject=pending.subject;updateSessionUI();}
+  }catch(e){}
+}
+window.addEventListener('online',syncPendingSession);
 async function createSession(){
   if(todaySession)return;
   const subject=document.getElementById('sessionSubject').value;
   if(!confirm('متأكد؟ غياب الليلة حيتحسب في مادة '+subject))return;
+  if(!navigator.onLine)return showOfflineQR();
   try{
     await db.collection('sessions').doc(todayKey).set({
       day:todayKey,subject,createdBy:currentAdmin.name,
@@ -929,7 +957,7 @@ async function createSession(){
     todaySession=true;todaySubject=subject;updateSessionUI();
     await logAction('تفعيل حضور',todayKey+' - '+subject);
     loadDashboard();alert('تم إنشاء QR وتفعيل حضور '+subject+' ✅');
-  }catch(e){alert('ما اتفعل، الشبكة ضعيفة');}
+  }catch(e){showOfflineQR();alert('الشبكة ضعيفة، ولّدت ليك QR أوفلاين وحيتفعل الحضور أول ما الشبكة ترجع 📴');}
 }
 async function deleteSession(){
   if(!confirm('تلغي تفعيل الليلة؟ غياب الليلة ما حيتحسب'))return;
