@@ -580,7 +580,7 @@ function enterApp(){
   loadAdmins();loadNews();loadLogs();loadMaterials();loadFriendships();
   loadPolls();loadExam();checkTodaySession();loadDashboard();
   clearInterval(dashboardTimer);
-  dashboardTimer=setInterval(loadDashboard,30000);
+  dashboardTimer=setInterval(()=>{if(!document.hidden)loadDashboard();},60000);
 }
 function enterAsStudent(){
   sessionStorage.setItem('enterAsStudent','1');location.href='index.html';

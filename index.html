@@ -784,8 +784,8 @@ async function sendPresence(){
 async function loadUnread(){
   const s=me();if(!s)return;
   try{
-    const snap=await db.collection('messages').where('toUid','==',s.uid).get();
-    const count=snap.docs.filter(d=>!d.data().read).length;
+    const snap=await db.collection('messages').where('toUid','==',s.uid).where('read','==',false).limit(100).get();
+    const count=snap.size;
     const badge=document.getElementById('unreadBadge');
     badge.textContent=count>99?'99+':count;
     badge.style.display=count?'block':'none';
@@ -919,9 +919,9 @@ async function showMain(){
   document.getElementById('studentDepartment').textContent=s.department||'-';
   drawProfile();drawMyQr();updateSyncStatus();updateFingerprintButtons();
   loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();drawOffline();loadUnread();
-  clearInterval(unreadTimer);unreadTimer=setInterval(loadUnread,20000);
+  clearInterval(unreadTimer);unreadTimer=setInterval(()=>{if(!document.hidden)loadUnread();},60000);
   syncPending();sendPresence();
-  clearInterval(presenceTimer);presenceTimer=setInterval(sendPresence,45000);
+  clearInterval(presenceTimer);presenceTimer=setInterval(sendPresence,180000);
 }
 function logout(){
   const s=me();
