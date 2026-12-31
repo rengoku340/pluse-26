@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نبض 26 | الإدارة</title>
+<title>tendz | الإدارة</title>
+<meta name="description" content="إدارة tendz: جلسات الحضور والتقارير والمحاضرات والطلاب">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#050f1f">
 <script src="https://unpkg.com/html5-qrcode"></script>
@@ -79,7 +80,7 @@
 <div class="wrap">
   <div id="login">
     <div class="hero"><div class="avatar">P</div>
-      <h1>إدارة نبض 26</h1><p class="subtitle">سجل دخولك كأدمن</p></div>
+      <h1>إدارة tendz</h1><p class="subtitle">سجل دخولك كأدمن</p></div>
     <div class="box">
       <input id="loginName" placeholder="الاسم">
       <input id="loginUid" placeholder="الرقم الجامعي" inputmode="numeric">
@@ -93,7 +94,7 @@
 
   <div id="app" style="display:none">
     <div class="hero"><div class="avatar">P</div>
-      <h1>إدارة نبض 26</h1><p class="subtitle" id="adminHello"></p></div>
+      <h1>إدارة tendz</h1><p class="subtitle" id="adminHello"></p></div>
 
     <div class="page active" id="page-home">
       <div class="grid">
@@ -320,7 +321,7 @@
         <button class="red" onclick="adminLogout()">تسجيل الخروج</button>
       </div>
     </div>
-    <div class="footer">POWERED BY PULSE 26</div>
+    <div class="footer">POWERED BY TENDZ</div>
   </div>
 </div>
 
@@ -334,7 +335,7 @@
 </nav>
 
 <script>
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 firebase.initializeApp({
   apiKey:"AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
   authDomain:"pluse-26.firebaseapp.com",
@@ -428,7 +429,7 @@ async function adminLogin(){
     }
     const d=doc.data();
     const passHash=await sha256Hex('PULSE26-ADMIN-'+password);
-    const valid=(d.passwordHash&&d.passwordHash===passHash)||(d.password&&d.password===password);
+    const valid=Boolean(d.passwordHash&&d.passwordHash===passHash);
     if(!valid){
       msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
     }
@@ -448,7 +449,7 @@ async function enableAdminFingerprint(){
   try{
     const credential=await navigator.credentials.create({publicKey:{
       challenge:crypto.getRandomValues(new Uint8Array(32)),
-      rp:{name:'Pulse 26 Admin',id:location.hostname},
+      rp:{name:'tendz Admin',id:location.hostname},
       user:{id:new TextEncoder().encode('admin-'+currentAdmin.uid),
         name:currentAdmin.uid,displayName:currentAdmin.name},
       pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
@@ -514,7 +515,7 @@ function adminLogout(){
 }
 async function changeMyPassword(){
   const password=document.getElementById('newAdminPassword').value;
-  if(!password||password.length<6)return alert('اكتب كلمة سر جديدة (6 أحرف على الأقل)');
+  if(!password||password.length<8)return alert('اكتب كلمة سر جديدة (8 أحرف على الأقل)');
   try{
     const passwordHash=await sha256Hex('PULSE26-ADMIN-'+password);
     await db.collection('admins').doc(currentAdmin.uid).set({passwordHash},{merge:true});
@@ -804,7 +805,7 @@ async function loadCancellations(){
 }
 
 function showQR(){
-  const code="PULSE26-BAHRI-"+todayKey;
+  const code="TENDZ-BAHRI-"+todayKey;
   const box=document.getElementById('qr');box.innerHTML="";
   new QRCode(box,{text:code,width:240,height:240});
   document.getElementById('qrText').textContent="كود الليلة: "+code;
@@ -864,7 +865,7 @@ function downloadQR(){
   if(!img&&!canvas)return alert('الكود لسه ما ظهر');
   const a=document.createElement('a');
   a.href=img&&img.src?img.src:canvas.toDataURL('image/png');
-  a.download='pulse26-qr-'+todayKey+'.png';a.click();
+  a.download='tendz-qr-'+todayKey+'.png';a.click();
 }
 
 async function scanCard(){
@@ -1065,7 +1066,7 @@ async function makeAdmin(uid){
   if(currentAdmin.role!=='super')return alert('الأدمن الرئيسي بس');
   const s=report.find(x=>x.uid===uid);
   const password=prompt('كلمة سر الأدمن الجديد '+(s?s.name:uid));
-  if(!password||password.length<6)return alert('كلمة السر لازم تكون 6 أحرف على الأقل');
+  if(!password||password.length<8)return alert('كلمة السر لازم تكون 8 أحرف على الأقل');
   try{
     const passwordHash=await sha256Hex('PULSE26-ADMIN-'+password);
     await db.collection('admins').doc(uid).set({
@@ -1113,7 +1114,7 @@ function downloadReport(){
   });
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');
-  a.href=url;a.download=`pulse26-report-${from}-to-${to}.csv`;a.click();
+  a.href=url;a.download=`tendz-report-${from}-to-${to}.csv`;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 
