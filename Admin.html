@@ -199,6 +199,7 @@
       <div class="box">
         <input id="search" placeholder="ابحث بالاسم أو الرقم الجامعي أو الهاتف أو التخصص" oninput="drawReport()">
         <button class="green" onclick="downloadReport()">تنزيل Excel</button>
+        <button class="alt" onclick="printReport()">🖨️ تقرير PDF</button>
         <p class="count" id="count"></p>
         <div id="list"></div>
       </div>
@@ -1241,11 +1242,19 @@ function csvCell(val){
   const s=String(val??'').replace(/"/g,'""');
   return `"${/^[=+\-@\t\r]/.test(s)?"'"+s:s}"`;
 }
+function reportSubjects(){
+  const set=new Set();
+  report.forEach(s=>Object.keys(s.bySubject||{}).forEach(x=>set.add(x)));
+  return [...set].sort();
+}
 function downloadReport(){
   const {from,to}=reportRange();
-  let csv="\uFEFFالاسم,الرقم الجامعي,رقم الهاتف,التخصص,حضر,غاب,محاضرات مفعلة,نسبة الحضور\n";
+  const subjects=reportSubjects();
+  let csv="\uFEFF"+['الاسم','الرقم الجامعي','رقم الهاتف','التخصص','حضر','غاب','محاضرات مفعلة','نسبة الحضور',
+    ...subjects.flatMap(x=>[x+' حضر',x+' غاب'])].map(csvCell).join(',')+"\n";
   filteredReport().forEach(s=>{
-    csv+=[s.name,s.uid,s.phone||'',s.department||'',s.attended,s.absent,s.lectures,s.percent+'%']
+    csv+=[s.name,s.uid,s.phone||'',s.department||'',s.attended,s.absent,s.lectures,s.percent+'%',
+      ...subjects.flatMap(x=>[(s.bySubject[x]||{}).attended||0,(s.bySubject[x]||{}).absent||0])]
       .map(csvCell).join(',')+'\n';
   });
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -1254,6 +1263,28 @@ function downloadReport(){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 
+function printReport(){
+  const {from,to}=reportRange();
+  const subjects=reportSubjects();
+  const rows=filteredReport().map((s,i)=>`<tr${s.percent<75&&(s.attended+s.absent)>=4?' style="background:#ffe3e3"':''}>
+    <td>${i+1}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.uid)}</td>
+    <td>${s.attended}</td><td>${s.absent}</td><td>${s.percent}%</td>
+    ${subjects.map(x=>`<td>${(s.bySubject[x]||{}).attended||0}/${(s.bySubject[x]||{}).absent||0}</td>`).join('')}</tr>`).join('');
+  const w=window.open('','_blank');
+  if(!w)return alert('اسمح بالنوافذ المنبثقة عشان التقرير يفتح');
+  w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+    <title>تقرير غياب tendz</title><style>
+    body{font-family:sans-serif;margin:24px;color:#111}h1{font-size:20px;text-align:center}
+    p{text-align:center;color:#444}table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{border:1px solid #999;padding:6px;text-align:center}th{background:#0b1e38;color:#fff}
+    td:nth-child(2){text-align:right}</style></head><body>
+    <h1>تقرير الحضور والغياب — tendz</h1>
+    <p>الفترة: من ${from} إلى ${to} • الصفوف الحمراء حضورها أقل من 75%</p>
+    <table><tr><th>#</th><th>الاسم</th><th>الرقم الجامعي</th><th>حضر</th><th>غاب</th><th>النسبة</th>
+    ${subjects.map(x=>`<th>${escapeHtml(x)}<br>حضر/غاب</th>`).join('')}</tr>${rows}</table>
+    <script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
 async function addHomework(){
   const title=document.getElementById('homeworkTitle').value.trim();
   const subject=document.getElementById('homeworkSubject').value;
