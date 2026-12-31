@@ -187,7 +187,13 @@
     border-radius:20px;padding:14px;box-shadow:0 16px 38px rgba(0,0,0,.45);line-height:1.7}
   #installBanner .row{display:flex;gap:10px;margin-top:8px}
   #installBanner button{margin:0}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  body.light{--bg:#eef4fb;--surface:#fff;--surface2:#e3edf8;--text:#0b1e38;--muted:#4a6484}
+  body.light{background:var(--bg);color:var(--text)}
+  body.light .box,body.light .day-card,body.light .stat,body.light .subject-card,
+  body.light .type-card,body.light .menu-card{background:#fff;color:var(--text);box-shadow:0 8px 20px rgba(11,30,56,.10)}
+  body.light .bottom-nav{background:rgba(255,255,255,.9)}
+  body.light .bottom-nav button{color:var(--muted)}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -255,7 +261,11 @@
       <div class="next-lecture" id="nextLecture"></div>
       <div class="assignment-alert" id="assignmentAlert" onclick="openPage('library')"></div>
       <div id="newsBox"></div>
-      <div class="section-title">🗳️ استفتاءات</div>
+      <div class="box">
+        <input id="globalSearch" placeholder="🔍 ابحث في المواد والمحاضرات والأقسام..." oninput="globalSearchFn(this.value)">
+        <div id="searchResults"></div>
+      </div>
+            <div class="section-title">🗳️ استفتاءات</div>
       <div id="pollsList"><div class="box" style="text-align:center">جاري التحميل...</div></div>
       <div class="section-title">محاضرات الليلة</div>
       <div id="todayLectures"><div class="box" style="text-align:center">جاري التحميل...</div></div>
@@ -363,6 +373,7 @@
     <div class="page" id="page-more">
       <div class="section-title">المزيد</div>
       <div class="menu-grid">
+        <div class="menu-card" onclick="goSection('moreSettings')"><span class="icon">⚙️</span><b>الإعدادات</b><small>المظهر والخيارات</small></div>
         <div class="menu-card" onclick="goSection('moreGpa')"><span class="icon">🧮</span><b>حاسبة المعدل</b><small>GPA</small></div>
         <div class="menu-card" onclick="goSection('moreNotes')"><span class="icon">📝</span><b>ملاحظاتي</b><small>خاصة بيك</small></div>
         <div class="menu-card" onclick="openPage('friends')"><span class="icon">▦</span><b>QRي الشخصي</b><small>إضافة أصدقاء</small></div>
@@ -373,6 +384,21 @@
         <div class="menu-card" onclick="openPage('library')"><span class="icon">📥</span><b>كتبي أوفلاين</b><small>بدون نت</small></div>
         <div class="menu-card" onclick="loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();syncPending();alert('اتحدثت البيانات ✅')"><span class="icon">🔄</span><b>تحديث البيانات</b><small>كل حاجة جديدة</small></div>
         <div class="menu-card" id="backToAdminCard" style="display:none" onclick="backToAdmin()"><span class="icon">👑</span><b>الرجوع للإدارة</b><small>لوحة الأدمن</small></div>
+      </div>
+
+      <div class="section-title" id="moreSettings">⚙️ الإعدادات والخيارات</div>
+      <div class="box">
+        <label>المظهر</label>
+        <select id="setTheme" onchange="saveSettings()">
+          <option value="dark">🌙 ليلي</option><option value="light">☀️ نهاري</option>
+        </select>
+        <label>حجم الخط</label>
+        <select id="setFont" onchange="saveSettings()">
+          <option value="15">صغير</option><option value="16">عادي</option><option value="18">كبير</option>
+        </select>
+        <label><input type="checkbox" id="setVibrate" onchange="saveSettings()" style="width:auto"> اهتزاز عند تسجيل الحضور</label>
+        <button class="alt" onclick="clearAppCache()">🧹 مسح الكاش وتحديث التطبيق</button>
+        <button class="alt" onclick="resetSettings()">↩️ إعادة الإعدادات الافتراضية</button>
       </div>
 
       <div class="section-title" id="moreGpa">🧮 حاسبة المعدل GPA</div>
@@ -1612,7 +1638,7 @@ async function loadStats(){
 function showResult(text,ok){
   const r=document.getElementById('result');
   r.textContent=text;r.className=ok?'result-ok':'result-err';
-  if(ok&&navigator.vibrate)navigator.vibrate(180);
+  if(ok&&navigator.vibrate&&JSON.parse(localStorage.getItem('tendzSettings')||'{}').vibrate!==false)navigator.vibrate(180);
 }
 function record(code){
   if(!validCode(code))return showResult('الكود ده منتهي أو ما صحيح، امسح الكود المعروض هسي',false);
@@ -1669,6 +1695,38 @@ function calcGpa(){
   localStorage.setItem('gpaInput',document.getElementById('gpaInput').value);
 }
 document.getElementById('gpaInput').value=localStorage.getItem('gpaInput')||'';
+function applySettings(){
+  const st=JSON.parse(localStorage.getItem('tendzSettings')||'{}');
+  document.body.classList.toggle('light',st.theme==='light');
+  document.documentElement.style.fontSize=(st.font||16)+'px';
+  const t=document.getElementById('setTheme'),f=document.getElementById('setFont'),v=document.getElementById('setVibrate');
+  if(t)t.value=st.theme||'dark'; if(f)f.value=String(st.font||16); if(v)v.checked=st.vibrate!==false;
+}
+function saveSettings(){
+  localStorage.setItem('tendzSettings',JSON.stringify({
+    theme:document.getElementById('setTheme').value,
+    font:Number(document.getElementById('setFont').value),
+    vibrate:document.getElementById('setVibrate').checked}));
+  applySettings();
+}
+function resetSettings(){localStorage.removeItem('tendzSettings');applySettings();alert('رجعت الإعدادات الافتراضية ✅');}
+async function clearAppCache(){
+  try{const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)));}catch(e){}
+  location.reload();
+}
+function globalSearchFn(q){
+  const box=document.getElementById('searchResults');
+  q=q.trim(); if(q.length<2){box.innerHTML='';return;}
+  const mats=(materials.length?materials:JSON.parse(localStorage.getItem('cachedMaterials')||'[]'))
+    .filter(m=>((m.title||'')+' '+(m.subject||'')).includes(q)).slice(0,8);
+  const pages=[['الحضور','attendance'],['المكتبة','library'],['الأصدقاء','friends'],['المزيد والإعدادات','more']]
+    .filter(([name])=>name.includes(q));
+  box.innerHTML=(pages.map(([name,page])=>
+      `<div class="item" onclick="openPage('${page}')"><b>📂 ${name}</b></div>`).join('')
+    +mats.map(m=>`<div class="item" onclick="openPage('library')"><b>📄 ${escapeHtml(m.title||'ملف')}</b><small>${escapeHtml(m.subject||'')}</small></div>`).join('')
+    )||'<p style="text-align:center;color:#9db8d6">ما في نتائج</p>';
+}
+applySettings();
 if(me())showMain();else showAuth('login');
 </script>
 </body>
