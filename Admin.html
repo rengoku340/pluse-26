@@ -110,6 +110,19 @@
   #installBanner .row{display:flex;gap:10px;margin-top:8px}
   #installBanner button{margin:0}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* Navigation + color polish */
+  .page{animation:pageIn .25s ease}
+  @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #bottomNav{padding-bottom:env(safe-area-inset-bottom)}
+  #bottomNav button{transition:all .2s;border-radius:14px}
+  #bottomNav button.active{background:linear-gradient(145deg,#1565c0,#0d47a1);color:#fff;box-shadow:0 4px 14px rgba(21,101,192,.45)}
+  input,textarea,select{background:#0d2138;color:#e3f2fd;border:1px solid rgba(100,181,246,.35)}
+  input::placeholder,textarea::placeholder{color:#7fa8c9}
+  body.light input,body.light textarea,body.light select{background:#fff;color:#102a49;border-color:#bcd6f2}
+  body.light #bottomNav button.active{background:linear-gradient(145deg,#1976d2,#1565c0);color:#fff}
+  .section-title{color:#90caf9}
+  body.light .section-title{color:#1565c0}
 </style>
 </head>
 <body>
@@ -534,7 +547,11 @@ async function enableAdminFingerprint(){
         userVerification:'required',residentKey:'preferred'},
       timeout:60000}});
     localStorage.setItem('adminFingerprintCredential',bufferToBase64(credential.rawId));
-    updateAdminFingerprintButtons();alert('اتفعلت بصمة الأدمن ✅');
+    window.addEventListener('popstate',e=>{
+  const page=(e.state&&e.state.page)||location.hash.replace('#','')||'home';
+  if(document.getElementById('page-'+page))openPage(page,true);
+});
+updateAdminFingerprintButtons();alert('اتفعلت بصمة الأدمن ✅');
   }catch(e){alert('ما اتفعلت البصمة');}
 }
 function disableAdminFingerprint(){
@@ -613,12 +630,14 @@ async function changeMyPassword(){
     alert('اتغيرت كلمة سرك ✅');
   }catch(e){alert('ما اتغيرت كلمة السر');}
 }
-function openPage(name){
+function openPage(name,fromHash){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
   document.getElementById('tab-'+name).classList.add('active');
+  if(!fromHash&&location.hash!=='#'+name)history.pushState({page:name},'','#'+name);
   window.scrollTo({top:0,behavior:'smooth'});
+  if(navigator.vibrate)navigator.vibrate(12);
   if(name==='home')loadDashboard();
   if(name==='qr')checkTodaySession();
   if(name==='students')loadReport();
