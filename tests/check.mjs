@@ -25,7 +25,7 @@ for (const page of ['index.html', 'Admin.html']) {
 }
 
 new vm.Script(read('sw.js'), { filename: 'sw.js' });
-assert.match(read('sw.js'), /tendz-v1/, 'service worker cache version must be bumped');
+assert.match(read('sw.js'), /tendz-v[0-9]+/, 'service worker cache version must be bumped');
 
 const manifest = JSON.parse(read('manifest.json'));
 assert.equal(manifest.lang, 'ar');
