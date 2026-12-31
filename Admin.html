@@ -962,7 +962,9 @@ async function createSession(){
     todaySession=true;todaySubject=subject;updateSessionUI();
     await logAction('تفعيل حضور',todayKey+' - '+subject);
     loadDashboard();alert('تم إنشاء QR وتفعيل حضور '+subject+' ✅');
-  }catch(e){showOfflineQR();alert('الشبكة ضعيفة، ولّدت ليك QR أوفلاين وحيتفعل الحضور أول ما الشبكة ترجع 📴');}
+  }catch(e){
+    if(e&&e.code==='permission-denied'){alert('اترفض من قواعد الأمان: حسابك ما مربوط بصلاحيات الأدمن، كلم المطور');return;}
+    showOfflineQR();alert('الشبكة ضعيفة، ولّدت ليك QR أوفلاين وحيتفعل الحضور أول ما الشبكة ترجع 📴');}
 }
 async function deleteSession(){
   if(!confirm('تلغي تفعيل الليلة؟ غياب الليلة ما حيتحسب'))return;
