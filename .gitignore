@@ -1,0 +1,15 @@
+# Local and editor files
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+# Firebase local state and secrets
+.firebase/
+.firebaserc
+service-account*.json
+*-firebase-adminsdk-*.json
+
+# Dependencies and build output, if added later
+node_modules/
+dist/
