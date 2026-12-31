@@ -203,7 +203,7 @@
 <div class="wrap">
   <div id="auth">
     <div class="hero"><div class="cover"></div>
-      <div class="profile-head"><div class="avatar">P</div>
+      <div class="profile-head"><div class="avatar"><img src="icon.svg" alt="tendz" style="width:100%;height:100%;border-radius:50%"></div>
         <h1>tendz</h1><p class="subtitle">حضور • مكتبة • أصدقاء</p></div>
     </div>
     <div class="box">
@@ -229,7 +229,8 @@
       </div>
       <div id="loginForm" style="display:none">
         <input id="loginId" placeholder="الرقم الجامعي أو رقم الهاتف" inputmode="numeric">
-        <input id="loginPassword" type="password" placeholder="كلمة السر" autocomplete="current-password">
+        <input id="loginPassword" type="password" placeholder="كلمة السر" autocomplete="current-password" onkeydown="if(event.key==='Enter')loginStudent()">
+        <button class="alt" type="button" onclick="togglePassword()">👁️ إظهار/إخفاء كلمة السر</button>
         <label class="remember"><input type="checkbox" id="rememberLogin" checked> احفظ الجهاز ده</label>
         <button id="loginBtn" onclick="loginStudent()">دخول</button>
         <button class="green-btn" id="fingerprintBtn" style="display:none" onclick="unlockWithFingerprint()">👆 الدخول بالبصمة</button>
@@ -561,21 +562,33 @@ let currentMaterial=null,activeBlobUrl=null,chatFriend=null,chatTimer=null;
 let librarySubject=null,searchedFriend=null,presenceTimer=null,unreadTimer=null;
 let mediaRecorder=null,voiceChunks=[],recording=false;
 
-function goSection(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});}
+function goSection(id){
+  const el=document.getElementById(id);
+  window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-16,behavior:'smooth'});
+}
+function togglePassword(){
+  const i=document.getElementById('loginPassword');
+  i.type=i.type==='password'?'text':'password';
+}
 function showAuth(which){
   document.getElementById('registerForm').style.display=which==='register'?'block':'none';
   document.getElementById('loginForm').style.display=which==='login'?'block':'none';
   document.getElementById('tabRegister').classList.toggle('active',which==='register');
   document.getElementById('tabLogin').classList.toggle('active',which==='login');
   document.getElementById('authMsg').textContent='';
-  document.getElementById('fingerprintBtn').style.display=
-    localStorage.getItem('fingerprintCredential')&&localStorage.getItem('student')?'block':'none';
+  const fpBtn=document.getElementById('fingerprintBtn');
+  fpBtn.style.display='none';
+  if(localStorage.getItem('fingerprintCredential')&&localStorage.getItem('student'))
+    fingerprintSupported().then(ok=>{fpBtn.style.display=ok?'block':'none';});
 }
-function openPage(name){
+let currentPage='home';
+function openPage(name,fromHash){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
   document.getElementById('tab-'+name).classList.add('active');
+  currentPage=name;
+  if(!fromHash&&location.hash!=='#'+name)history.pushState({page:name},'','#'+name);
   window.scrollTo({top:0,behavior:'smooth'});
   if(navigator.vibrate)navigator.vibrate(12);
   if(name==='friends')loadFriends();
@@ -710,9 +723,19 @@ async function loginStudent(){
 
 function bufferToBase64(buffer){return btoa(String.fromCharCode(...new Uint8Array(buffer)));}
 function base64ToBuffer(base64){return Uint8Array.from(atob(base64),c=>c.charCodeAt(0));}
+async function fingerprintSupported(){
+  if(!window.PublicKeyCredential||!navigator.credentials)return false;
+  try{return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();}
+  catch(e){return false;}
+}
+function fingerprintError(e){
+  if(e&&e.name==='NotAllowedError')return 'اتلغت أو انتهت المهلة، حاول تاني وخلّي صباعك على الحساس';
+  if(e&&e.name==='InvalidStateError')return 'البصمة مفعلة أصلاً في الجهاز ده';
+  return 'البصمة ما اشتغلت في المتصفح ده، جرّب من Chrome أو ادخل بكلمة السر';
+}
 async function enableFingerprint(){
   const s=me();
-  if(!window.PublicKeyCredential)return alert('جهازك أو متصفحك ما بدعم البصمة في المواقع');
+  if(!await fingerprintSupported())return alert('البصمة ما مدعومة هنا: افتح tendz من Chrome وفعّلها من هناك، داخل التطبيق ما بتشتغل');
   try{
     const credential=await navigator.credentials.create({publicKey:{
       challenge:crypto.getRandomValues(new Uint8Array(32)),
@@ -724,7 +747,7 @@ async function enableFingerprint(){
     localStorage.setItem('fingerprintCredential',bufferToBase64(credential.rawId));
     localStorage.setItem('student',JSON.stringify(s));
     updateFingerprintButtons();alert('اتفعلت البصمة ✅');
-  }catch(e){alert('ما اتفعلت البصمة');}
+  }catch(e){alert(fingerprintError(e));}
 }
 function disableFingerprint(){
   localStorage.removeItem('fingerprintCredential');updateFingerprintButtons();
@@ -748,7 +771,7 @@ async function unlockWithFingerprint(){
       allowCredentials:[{type:'public-key',id:base64ToBuffer(credentialId),transports:['internal']}],
       userVerification:'required',timeout:60000}});
     sessionStorage.removeItem('enterAsStudent');showMain();
-  }catch(e){authMessage('البصمة ما اتعرفت، ادخل بكلمة السر');}
+  }catch(e){authMessage(fingerprintError(e));}
 }
 function backToAdmin(){sessionStorage.removeItem('enterAsStudent');location.href='Admin.html';}
 
@@ -1727,6 +1750,10 @@ function globalSearchFn(q){
     )||'<p style="text-align:center;color:#9db8d6">ما في نتائج</p>';
 }
 applySettings();
+window.addEventListener('popstate',e=>{
+  const page=(e.state&&e.state.page)||location.hash.replace('#','')||'home';
+  if(document.getElementById('page-'+page))openPage(page,true);
+});
 if(me())showMain();else showAuth('login');
 </script>
 </body>
