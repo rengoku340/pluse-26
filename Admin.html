@@ -356,6 +356,7 @@
     <div class="page" id="page-more">
       <div class="section-title">المزيد</div>
       <div class="grid">
+        <div class="menu-card" onclick="goSection('moreBackup')"><span class="icon">💾</span><b>نسخ احتياطي</b><small>حفظ البيانات</small></div>
         <div class="menu-card" onclick="goSection('moreAi')"><span class="icon">🤖</span><b>مساعد ذكاء صناعي</b><small>اسأل أي حاجة</small></div>
         <div class="menu-card" onclick="goSection('moreComplaints')"><span class="icon">💬</span><b>الشكاوى</b><small id="menuComplaints">رسائل الطلاب</small></div>
         <div class="menu-card" onclick="goSection('morePolls')"><span class="icon">🗳️</span><b>الاستفتاءات</b><small>تصويت الطلاب</small></div>
@@ -364,6 +365,13 @@
         <div class="menu-card" onclick="goSection('moreAdmins')"><span class="icon">👑</span><b>الأدمنات</b><small>صلاحيات الإدارة</small></div>
         <div class="menu-card" onclick="goSection('moreLogs')"><span class="icon">🧾</span><b>سجل التغييرات</b><small>منو عمل شنو</small></div>
         <div class="menu-card" onclick="goSection('moreAccount')"><span class="icon">⚙️</span><b>حسابي</b><small>بصمة وكلمة سر</small></div>
+      </div>
+
+      <div class="section-title" id="moreBackup">💾 النسخ الاحتياطي</div>
+      <div class="box">
+        <p>نزّل نسخة من بيانات الطلاب والحضور والمواد، واحفظها عندك. اعملها مرة كل أسبوع.</p>
+        <button class="green" onclick="downloadBackup()">تنزيل نسخة احتياطية</button>
+        <p class="count" id="backupMsg"></p>
       </div>
 
       <div class="section-title" id="moreAi">🤖 مساعد الذكاء الصناعي</div>
@@ -1059,6 +1067,21 @@ function downloadQR(){
   a.download='tendz-qr-'+todayKey+'.png';a.click();
 }
 
+async function downloadBackup(){
+  const msg=document.getElementById('backupMsg');msg.textContent='جاري تجهيز النسخة...';
+  try{
+    const cols=['students','attendance','sessions','materials','homework','polls','news','complaints','admins'];
+    const data={exportedAt:new Date().toISOString(),app:'tendz'};
+    for(const c of cols){
+      const snap=await db.collection(c).get();
+      data[c]=snap.docs.map(d=>({id:d.id,...d.data()}));
+    }
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='tendz-backup-'+todayKey+'.json';a.click();URL.revokeObjectURL(a.href);
+    msg.textContent='اتنزلت النسخة ✅ ('+data.students.length+' طالب، '+data.attendance.length+' سجل حضور)';
+  }catch(e){msg.textContent='ما تمت النسخة: '+(e.code||e.message||'الشبكة ضعيفة');}
+}
 async function askAdminAi(){
   const q=document.getElementById('adminAiQuestion').value.trim();
   const box=document.getElementById('adminAiAnswer');
