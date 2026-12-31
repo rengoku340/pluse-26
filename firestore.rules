@@ -1,0 +1,130 @@
+rules_version = '2';
+
+// Target rules for the Firebase Authentication migration.
+// Do not deploy these rules until the app signs users in with Firebase Auth
+// and student documents are keyed by the Auth uid. The current prototype
+// reads Firestore before Auth sign-in, so deploying early would break it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.get('role', '') in ['admin', 'super'];
+    }
+
+    function isSuperAdmin() {
+      return signedIn() && request.auth.token.get('role', '') == 'super';
+    }
+
+    function isOwner(studentId) {
+      return signedIn() && request.auth.uid == studentId;
+    }
+
+    function noPasswordFields(data) {
+      return !data.keys().hasAny(['password', 'passwordHash']);
+    }
+
+    // Student profile document id is the Firebase Auth uid.
+    match /students/{studentId} {
+      allow read: if isOwner(studentId) || isAdmin();
+      allow create: if isOwner(studentId) && noPasswordFields(request.resource.data);
+      allow update: if (isOwner(studentId) || isAdmin())
+        && noPasswordFields(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Admin records are managed outside the client; role comes from claims.
+    match /admins/{adminId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Content students may read, admins manage.
+    match /{collection}/{docId} {
+      allow read: if signedIn()
+        && collection in [
+          'sessions', 'settings', 'materials', 'homework', 'polls',
+          'news', 'surpriseLectures', 'cancelledLectures'
+        ];
+      allow create, update, delete: if isAdmin()
+        && collection in [
+          'sessions', 'settings', 'materials', 'homework', 'polls',
+          'news', 'surpriseLectures', 'cancelledLectures'
+        ];
+    }
+
+    // A student creates only their own attendance record and cannot edit it.
+    match /attendance/{recordId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.studentAuthUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.studentAuthUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // One vote document per poll and student, e.g. {pollId}_{authUid}.
+    match /pollVotes/{voteId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.studentAuthUid == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    match /complaints/{complaintId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.studentAuthUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.studentAuthUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /notes/{noteId} {
+      allow read, update, delete: if signedIn()
+        && resource.data.studentAuthUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.studentAuthUid == request.auth.uid;
+    }
+
+    match /presence/{studentId} {
+      allow read: if signedIn();
+      allow write: if isOwner(studentId);
+    }
+
+    // Friend requests and messages: participants only.
+    match /friendRequests/{requestId} {
+      allow read, update, delete: if signedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.participants;
+    }
+
+    match /messages/{messageId} {
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.senderAuthUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /blocked/{blockId} {
+      allow read, delete: if signedIn()
+        && resource.data.ownerAuthUid == request.auth.uid;
+      allow create, update: if signedIn()
+        && request.resource.data.ownerAuthUid == request.auth.uid;
+    }
+
+    match /adminLogs/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Deny everything not matched above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
