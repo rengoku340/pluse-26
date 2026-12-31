@@ -415,7 +415,14 @@
       </div>
 
       <div class="section-title" id="moreAdmins">👑 الأدمنات</div>
-      <div class="box"><div id="adminsList"></div></div>
+      <div class="box">
+        <input id="newAdminName" placeholder="اسم الأدمن الجديد">
+        <input id="newAdminUid" inputmode="numeric" placeholder="رقمه الجامعي">
+        <input id="newAdminPassword" type="password" placeholder="كلمة سر مؤقتة انت تختارها ليهو (8+)">
+        <button class="green" onclick="addAdmin()">إضافة أدمن</button>
+        <p class="count">انت البتضيفو وبتختار كلمة سره المؤقتة، وهو يغيرها بعد دخوله. ما في زول بيضيف نفسو.</p>
+        <div id="adminsList"></div>
+      </div>
 
       <div class="section-title" id="moreLogs">🧾 سجل التغييرات</div>
       <div class="box">
@@ -1263,6 +1270,25 @@ async function removeAdmin(uid){
   await db.collection('admins').doc(uid).delete();
   await logAction('إزالة أدمن',uid);
   loadAdmins();loadReport();
+}
+async function addAdmin(){
+  const name=document.getElementById('newAdminName').value.trim();
+  const uid=document.getElementById('newAdminUid').value.trim();
+  const tempPassword=document.getElementById('newAdminPassword').value;
+  if(!name||!/^\d{6,}$/.test(uid))return alert('اكتب الاسم والرقم الجامعي صح');
+  if(tempPassword.length<8)return alert('اختار كلمة سر مؤقتة 8 أحرف على الأقل');
+  try{
+    const existing=await db.collection('admins').doc(uid).get();
+    if(existing.exists)return alert('الزول ده أدمن أصلًا');
+    const passwordHash=await sha256Hex('PULSE26-ADMIN-'+tempPassword);
+    await db.collection('admins').doc(uid).set({name:name,uid:uid,role:'admin',passwordHash:passwordHash,createdBy:currentAdmin.name});
+    logAdmin('إضافة أدمن',name+' ('+uid+')');
+    document.getElementById('newAdminName').value='';
+    document.getElementById('newAdminUid').value='';
+    document.getElementById('newAdminPassword').value='';
+    alert('اتضاف '+name+' كأدمن ✅ اديهو كلمة السر المؤقتة الانت اخترتها');
+    loadAdmins();
+  }catch(e){alert('ما تمت الإضافة: '+(e.code||'الشبكة ضعيفة'));}
 }
 async function loadAdmins(){
   try{
