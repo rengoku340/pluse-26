@@ -240,6 +240,23 @@
   body.light .box,body.light .menu-card,body.light .stat{background:#fff!important;border-color:#eaecef!important}
   body.light .bottom-nav{background:#fff!important;border-top-color:#eaecef}
   body.light input,body.light textarea,body.light select{background:#f5f5f5!important;color:#181a20!important;border-color:#eaecef!important}
+
+  /* Life: motion + micro-interactions */
+  .menu-card,.box,.stat{animation:rise .45s ease both}
+  .menu-grid .menu-card:nth-child(2),.grid .menu-card:nth-child(2){animation-delay:.05s}
+  .menu-grid .menu-card:nth-child(3),.grid .menu-card:nth-child(3){animation-delay:.1s}
+  .menu-grid .menu-card:nth-child(4),.grid .menu-card:nth-child(4){animation-delay:.15s}
+  .menu-grid .menu-card:nth-child(5),.grid .menu-card:nth-child(5){animation-delay:.2s}
+  .menu-grid .menu-card:nth-child(6),.grid .menu-card:nth-child(6){animation-delay:.25s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .menu-card:active{transform:scale(.96);border-color:var(--accent)!important}
+  button:active{transform:scale(.97)}
+  .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-inline-end:6px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(14,203,129,.5)}70%{box-shadow:0 0 0 8px rgba(14,203,129,0)}100%{box-shadow:0 0 0 0 rgba(14,203,129,0)}}
+  .greeting{font-size:20px;font-weight:800;margin:6px 2px 2px}
+  .greeting small{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:3px}
+  .stat b{font-size:24px;color:var(--accent)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -302,6 +319,7 @@
     <div class="sync" id="syncStatus"></div>
 
     <div class="page active" id="page-home">
+      <div class="greeting" id="greeting"></div>
       <div class="alert" id="surpriseAlert"></div>
       <div class="danger-alert" id="attendanceWarning"></div>
       <div class="exam-count" id="examCount"></div>
@@ -953,6 +971,15 @@ async function checkAdminRedirect(s){
   }catch(e){}
   return false;
 }
+async function drawGreeting(){
+  const el=document.getElementById('greeting');if(!el)return;
+  const h=new Date().getHours();
+  const word=h<12?'صباح الخير':h<18?'نهارك سعيد':'مساء الخير';
+  const s=me();
+  const date=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+  el.innerHTML='<span class="live-dot"></span>'+word+(s&&s.name?'، '+escapeHtml(s.name.split(' ')[0]):'')
+    +'<small>'+date+' • tendz</small>';
+}
 async function showMain(){
   const s=me();if(!s)return;
   if(await checkAdminRedirect(s))return;
@@ -964,7 +991,7 @@ async function showMain(){
   document.getElementById('studentUid').textContent=s.uid;
   document.getElementById('studentPhone').textContent=s.phone||'-';
   document.getElementById('studentDepartment').textContent=s.department||'-';
-  drawProfile();drawMyQr();updateSyncStatus();updateFingerprintButtons();
+  drawGreeting();drawProfile();drawMyQr();updateSyncStatus();updateFingerprintButtons();
   loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();drawOffline();loadUnread();
   clearInterval(unreadTimer);unreadTimer=setInterval(()=>{if(!document.hidden)loadUnread();},60000);
   syncPending();sendPresence();
