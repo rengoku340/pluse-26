@@ -15,13 +15,13 @@
 ## قبل النشر
 
 1. فعّل Email/Password في Firebase Authentication من لوحة التحكم.
-2. اجعل مستند الطالب في `students` بمعرّف Firebase Auth uid، واحفظ الرقم
-   الجامعي كحقل مستقل مع منع التكرار.
-3. امنح الأدمن Custom Claim باسم `role` بقيمة `admin` أو `super`.
+2. بعد تفعيل Email/Password، ادخل مرة واحدة كأدمن رئيسي عشان يتنشئ
+   مستندك في `authIndex`، وهو البيربط حساب Auth بالرقم الجامعي والدور.
+3. انشر `firestore.rules` من Firebase Console (Firestore ثم Rules)
+   والصق محتوى الملف، أو بـ Firebase CLI لو متاح.
 4. احذف أي حقول `password` أو `passwordHash` من Firestore.
-5. راجع `firestore.rules` واختبرها بمحاكي Firebase، ثم انشرها.
-   لا تنشرها قبل ترحيل تسجيل الدخول إلى Auth، لأن النموذج الحالي يقرأ
-   Firestore قبل تسجيل الدخول وسيتوقف عن العمل.
+5. بعد ما كل الحسابات تترحّل ويبقى عندها `authUid`، شيل سماح
+   `allow get: if true` من قواعد `students` و`admins`.
 6. في Appwrite، اجعل Bucket الملفات خاصًا، وقيّد الرفع بالأدمن وأنواع
    وأحجام الملفات المسموحة.
 7. اختبر بحسابات: زائر، طالب، طالب آخر، أدمن، أدمن رئيسي.

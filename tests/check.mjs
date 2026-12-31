@@ -38,7 +38,7 @@ for (const page of ['index.html','Admin.html']) {
 }
 const rules = read('firestore.rules');
 assert.match(rules, /allow read, write: if false;/, 'Firestore rules must deny by default');
-assert.match(rules, /request\.auth\.token\.get\('role'/, 'admin access must come from Auth claims');
+assert.match(rules, /authIndex/, 'admin access must come from the Auth index');
 
 JSON.parse(read('firebase.json'));
 console.log('All tendz checks passed.');

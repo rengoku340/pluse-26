@@ -426,11 +426,15 @@ async function ensureAuthAccount(uid,password,role){
   // only a migration bridge until Email/Password is enabled in the console.
   try{
     const cred=await firebase.auth().signInWithEmailAndPassword(authEmail(uid,role),password);
+    await db.collection('authIndex').doc(cred.user.uid).set(
+      {uid,role:role==='admins'?'admin':'student'},{merge:true}).catch(()=>{});
     return cred.user.uid;
   }catch(e){
     if(e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'||e.code==='auth/invalid-login-credentials'){
       try{
         const cred=await firebase.auth().createUserWithEmailAndPassword(authEmail(uid,role),password);
+        await db.collection('authIndex').doc(cred.user.uid).set(
+          {uid,role:role==='admins'?'admin':'student'},{merge:true}).catch(()=>{});
         return cred.user.uid;
       }catch(e2){return null;}
     }
