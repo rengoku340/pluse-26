@@ -10,6 +10,9 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="theme-color" content="#050f1f">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="tendz">
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -152,9 +155,44 @@
   #viewerFrame{flex:1;width:100%;border:none;background:#fff}
   .viewer-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#0b1e38}
   .viewer-foot button{margin:0}
+
+  /* tendz modern app layer (round 5) */
+  :root{--bg:#050f1f;--surface:#0b1e38;--surface2:#102a49;--line:rgba(100,181,246,.28);
+    --text:#fff;--muted:#9db8d6;--accent:#29b6f6;--accent2:#35e0a1;--radius:22px}
+  *{font-family:"Segoe UI",Roboto,"Noto Sans Arabic",Tahoma,Arial,sans-serif}
+  body{background:radial-gradient(900px 500px at 85% -10%,rgba(41,182,246,.22),transparent 60%),
+    radial-gradient(700px 420px at 0% 0%,rgba(53,224,161,.12),transparent 55%),var(--bg);
+    -webkit-user-select:none;user-select:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
+  .box,.day-card,.stat{border-radius:var(--radius);background:linear-gradient(160deg,rgba(16,42,73,.92),rgba(11,30,56,.92));
+    border-color:var(--line);backdrop-filter:blur(8px)}
+  .subject-card,.type-card,.menu-card{border-radius:var(--radius);
+    background:linear-gradient(160deg,rgba(22,52,90,.95),rgba(11,30,56,.95));
+    box-shadow:0 10px 26px rgba(0,0,0,.28)}
+  button{border-radius:16px;box-shadow:0 8px 20px rgba(30,136,229,.28)}
+  input,select,textarea{border-radius:16px;background:rgba(255,255,255,.96)}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(41,182,246,.55);outline-offset:1px}
+  .bottom-nav{background:rgba(7,20,38,.82);backdrop-filter:blur(16px) saturate(1.4);
+    border-top:1px solid var(--line);box-shadow:0 -12px 32px rgba(0,0,0,.35)}
+  .bottom-nav button.active{background:linear-gradient(135deg,rgba(41,182,246,.32),rgba(53,224,161,.22))}
+  .section-title{border-right-color:var(--accent2)}
+  #splash{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:16px;transition:opacity .45s}
+  #splash img{width:112px;height:112px;border-radius:28px;animation:splashPulse 1.2s ease-in-out infinite}
+  #splash b{font-size:30px;letter-spacing:1px}
+  #splash.hide{opacity:0;pointer-events:none}
+  @keyframes splashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  #installBanner{display:none;position:fixed;right:14px;left:14px;z-index:70;
+    bottom:calc(92px + env(safe-area-inset-bottom));background:linear-gradient(135deg,#0d47a1,#00acc1);
+    border-radius:20px;padding:14px;box-shadow:0 16px 38px rgba(0,0,0,.45);line-height:1.7}
+  #installBanner .row{display:flex;gap:10px;margin-top:8px}
+  #installBanner button{margin:0}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="splash"><img src="icon.svg" alt=""><b>tendz</b></div>
+
 <div id="offlineBar">📴 ما في نت، شغال أوفلاين</div>
 <div class="wrap">
   <div id="auth">
@@ -362,6 +400,9 @@
   </div>
 </div>
 
+<div id="installBanner"><b>ثبّت tendz كتطبيق 📱</b><br>يفتح من الشاشة الرئيسية بدون متصفح، ويشتغل أوفلاين.
+  <div class="row"><button class="green-btn" onclick="installApp()">تثبيت</button>
+  <button class="alt" onclick="dismissInstall()">لاحقًا</button></div></div>
 <nav class="bottom-nav" id="bottomNav" style="display:none">
   <button id="tab-home" class="active" onclick="openPage('home')"><span>🏠</span>الرئيسية</button>
   <button id="tab-attendance" onclick="openPage('attendance')"><span>▦</span>الحضور</button>
@@ -399,10 +440,24 @@
 <script>
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 let installPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;
+  if(!localStorage.getItem('installDismissed')&&!window.matchMedia('(display-mode: standalone)').matches)
+    document.getElementById('installBanner').style.display='block';});
+function dismissInstall(){localStorage.setItem('installDismissed','1');
+  document.getElementById('installBanner').style.display='none';}
+window.addEventListener('appinstalled',()=>{installPrompt=null;
+  document.getElementById('installBanner').style.display='none';});
+window.addEventListener('load',()=>setTimeout(()=>{
+  const sp=document.getElementById('splash');if(sp){sp.classList.add('hide');
+  setTimeout(()=>sp.remove(),500);}},450));
+// todayKey/CODE are computed once; refresh the app just after midnight so
+// attendance never records under yesterday's date.
+(function(){const now=new Date();const next=new Date(now);next.setHours(24,0,5,0);
+  setTimeout(()=>location.reload(),next-now);})();
 async function installApp(){
   if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;}
   else alert('من قائمة المتصفح ⋮ اختار: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية');
+  document.getElementById('installBanner').style.display='none';
 }
 async function shareApp(){
   const data={title:'tendz',text:'تطبيق tendz: حضور ومكتبة وأصدقاء',url:'https://rengoku340.github.io/pluse-26/'};
@@ -723,7 +778,7 @@ function drawProfile(){
   const s=me();
   const photo=s?safeUrl(s.photo):'';
   const cover=s?safeUrl(s.cover):'';
-  document.getElementById('myAvatar').innerHTML=photo?`<img src="${escapeAttr(photo)}" alt="">`:escapeHtml(s?s.name.trim().charAt(0):'P');
+  document.getElementById('myAvatar').innerHTML=photo?`<img src="${escapeAttr(photo)}" alt="">`:escapeHtml(s?s.name.trim().charAt(0):'t');
   document.getElementById('myCover').style.backgroundImage=cover?`url("${escapeAttr(cover)}")`:'';
 }
 function drawMyQr(){

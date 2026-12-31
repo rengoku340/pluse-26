@@ -22,5 +22,34 @@
   "categories": [
     "education",
     "productivity"
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "تسجيل الحضور",
+      "short_name": "الحضور",
+      "url": "./index.html#attendance",
+      "icons": [
+        {
+          "src": "icon.svg",
+          "sizes": "any"
+        }
+      ]
+    },
+    {
+      "name": "المكتبة",
+      "short_name": "المكتبة",
+      "url": "./index.html#library",
+      "icons": [
+        {
+          "src": "icon.svg",
+          "sizes": "any"
+        }
+      ]
+    }
   ]
 }
