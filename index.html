@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>نبض 26 | PULSE 26</title>
+<title>tendz</title>
+<meta name="description" content="tendz: تطبيق للطلاب للحضور بـ QR والجدول والمواد والأصدقاء">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#050f1f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -156,7 +157,7 @@
   <div id="auth">
     <div class="hero"><div class="cover"></div>
       <div class="profile-head"><div class="avatar">P</div>
-        <h1>نبض 26</h1><p class="subtitle">PULSE 26</p></div>
+        <h1>tendz</h1><p class="subtitle">حضور • مكتبة • أصدقاء</p></div>
     </div>
     <div class="box">
       <div class="auth-tabs">
@@ -164,24 +165,24 @@
         <button id="tabLogin" onclick="showAuth('login')">تسجيل دخول</button>
       </div>
       <div id="registerForm">
-        <input id="name" placeholder="الاسم الكامل">
-        <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric">
-        <input id="phone" placeholder="رقم الهاتف، 10 أرقام" inputmode="numeric" maxlength="10">
-        <input id="email" type="email" placeholder="الإيميل، اختياري">
+        <input id="name" placeholder="الاسم الكامل" autocomplete="name">
+        <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric" autocomplete="username">
+        <input id="phone" placeholder="رقم الهاتف، 10 أرقام" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel">
+        <input id="email" type="email" placeholder="الإيميل، اختياري" autocomplete="email">
         <select id="department">
           <option value="">اختر التخصص</option>
           <option>علوم الحاسوب</option><option>تقنية المعلومات</option>
           <option>نظم المعلومات</option><option>إحصاء</option>
           <option>رياضيات</option><option>أخرى</option>
         </select>
-        <input id="password" type="password" placeholder="اعمل كلمة سر، 6 على الأقل">
-        <input id="password2" type="password" placeholder="أكد كلمة السر">
+        <input id="password" type="password" placeholder="اعمل كلمة سر، 8 على الأقل" minlength="8" autocomplete="new-password">
+        <input id="password2" type="password" placeholder="أكد كلمة السر" minlength="8" autocomplete="new-password">
         <label class="remember"><input type="checkbox" id="rememberRegister" checked> احفظ الجهاز ده</label>
         <button id="registerBtn" onclick="saveStudent()">تسجيل والدخول</button>
       </div>
       <div id="loginForm" style="display:none">
         <input id="loginId" placeholder="الرقم الجامعي أو رقم الهاتف" inputmode="numeric">
-        <input id="loginPassword" type="password" placeholder="كلمة السر">
+        <input id="loginPassword" type="password" placeholder="كلمة السر" autocomplete="current-password">
         <label class="remember"><input type="checkbox" id="rememberLogin" checked> احفظ الجهاز ده</label>
         <button id="loginBtn" onclick="loginStudent()">دخول</button>
         <button class="green-btn" id="fingerprintBtn" style="display:none" onclick="unlockWithFingerprint()">👆 الدخول بالبصمة</button>
@@ -200,7 +201,7 @@
         <p class="photo-hint">اضغط الصورة عشان ترفع صورتك</p>
         <input type="file" id="photoFile" accept="image/*" hidden>
         <h1 id="studentName"></h1>
-        <p class="subtitle" id="studentSubtitle">نبض 26 • PULSE 26</p>
+        <p class="subtitle" id="studentSubtitle">tendz</p>
       </div>
     </div>
     <div class="sync" id="syncStatus"></div>
@@ -354,7 +355,7 @@
         <button class="danger" onclick="logout()">تسجيل الخروج</button>
       </div>
     </div>
-    <div class="footer">POWERED BY PULSE 26</div>
+    <div class="footer">POWERED BY TENDZ</div>
   </div>
 </div>
 
@@ -393,7 +394,7 @@
 <div id="fileReader" style="display:none"></div>
 
 <script>
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
 async function installApp(){
@@ -401,7 +402,7 @@ async function installApp(){
   else alert('من قائمة المتصفح ⋮ اختار: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية');
 }
 async function shareApp(){
-  const data={title:'نبض 26',text:'تطبيق نبض 26: حضور ومكتبة وأصدقاء',url:'https://rengoku340.github.io/pluse-26/'};
+  const data={title:'tendz',text:'تطبيق tendz: حضور ومكتبة وأصدقاء',url:'https://rengoku340.github.io/pluse-26/'};
   if(navigator.share){try{await navigator.share(data);}catch(e){}}
   else{await navigator.clipboard.writeText(data.url);alert('اتنسخ رابط التطبيق ✅');}
 }
@@ -425,7 +426,7 @@ function safeUrl(u,allowBlob=false){
 }
 
 const todayKey=new Date().toLocaleDateString('en-CA');
-const CODE="PULSE26-BAHRI-"+todayKey;
+const CODE="TENDZ-BAHRI-"+todayKey;
 const SUPER_ADMIN_UID="1102569726";
 const DAY_NAMES=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 const SUBJECTS=["مهارات اللغة الإنجليزية 1","مهارات الدراسة الجامعية","مهارات اللغة الإنجليزية 2","حساب التفاضل والتكامل 1","مقدمة إلى علوم الحاسوب","الرياضيات الأساسية","مقدمة الإحصاء"];
@@ -521,7 +522,7 @@ async function saveStudent(){
   const btn=document.getElementById('registerBtn');
   if(!name||!uid||!department)return authMessage('املأ الاسم والرقم الجامعي والتخصص');
   if(!/^\d{10}$/.test(phone))return authMessage('رقم الهاتف لازم يكون 10 أرقام بالضبط');
-  if(password.length<6)return authMessage('كلمة السر لازم تكون 6 أحرف على الأقل');
+  if(password.length<8)return authMessage('كلمة السر لازم تكون 8 أحرف على الأقل');
   if(password!==password2)return authMessage('كلمتي السر ما متطابقات');
   btn.disabled=true;authMessage('جاري التأكد من الرقم الجامعي...',true);
   const passwordHash=await hashPassword(password);
@@ -577,7 +578,7 @@ async function enableFingerprint(){
   try{
     const credential=await navigator.credentials.create({publicKey:{
       challenge:crypto.getRandomValues(new Uint8Array(32)),
-      rp:{name:'Pulse 26',id:location.hostname},
+      rp:{name:'tendz',id:location.hostname},
       user:{id:new TextEncoder().encode(s.uid),name:s.uid,displayName:s.name},
       pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
       authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
@@ -693,7 +694,7 @@ function drawProfile(){
 function drawMyQr(){
   const s=me();if(!s)return;
   const box=document.getElementById('myQr');box.innerHTML='';
-  new QRCode(box,{text:'PULSE26-STUDENT-'+s.uid,width:210,height:210});
+  new QRCode(box,{text:'TENDZ-STUDENT-'+s.uid,width:210,height:210});
   document.getElementById('myQrName').textContent=s.name+' • '+s.uid;
 }
 function saveProfileImage(field,dataUrl){
@@ -861,8 +862,8 @@ async function scanFriendQr(){
     await friendScanner.start({facingMode:'environment'},{fps:10,qrbox:250},
       async code=>{
         await stopFriendScan();
-        const match=code.match(/PULSE26-STUDENT-(\d+)/)||code.match(/\d{10}/);
-        if(!match)return alert('الكود ده ما QR طالب من نبض 26');
+        const match=code.match(/(?:TENDZ|PULSE26)-STUDENT-(\d+)/)||code.match(/\d{10}/);
+        if(!match)return alert('الكود ده ما QR طالب من tendz');
         document.getElementById('friendUid').value=match[1]||match[0];
         searchFriend();
         document.getElementById('friendResult').scrollIntoView({behavior:'smooth'});
