@@ -925,6 +925,12 @@ async function showMain(){
   clearInterval(presenceTimer);presenceTimer=setInterval(sendPresence,180000);
 }
 function logout(){
+  if(sessionStorage.getItem('enterAsStudent')){
+    // Admin previewing as student: return to admin, keep both sessions.
+    sessionStorage.removeItem('enterAsStudent');
+    sessionStorage.removeItem('student');
+    location.href='Admin.html';return;
+  }
   const s=me();
   if(s)db.collection('presence').doc(s.uid).set({lastSeen:0},{merge:true}).catch(()=>{});
   localStorage.removeItem('student');localStorage.removeItem('pulseAdmin');

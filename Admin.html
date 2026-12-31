@@ -584,7 +584,13 @@ function enterApp(){
   dashboardTimer=setInterval(()=>{if(!document.hidden)loadDashboard();},60000);
 }
 function enterAsStudent(){
-  sessionStorage.setItem('enterAsStudent','1');location.href='index.html';
+  // Keep the admin Firebase session untouched: create a local student
+  // session from the admin identity instead of signing in again.
+  sessionStorage.setItem('enterAsStudent','1');
+  sessionStorage.setItem('student',JSON.stringify({
+    name:currentAdmin.name,uid:currentAdmin.uid,phone:'',email:'',
+    department:'',photo:'',cover:''}));
+  location.href='index.html';
 }
 function adminLogout(){
   firebase.auth().signOut().catch(()=>{});
