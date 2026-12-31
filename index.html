@@ -363,6 +363,7 @@
     <div class="page" id="page-more">
       <div class="section-title">المزيد</div>
       <div class="menu-grid">
+        <div class="menu-card" onclick="goSection('moreGpa')"><span class="icon">🧮</span><b>حاسبة المعدل</b><small>GPA</small></div>
         <div class="menu-card" onclick="goSection('moreNotes')"><span class="icon">📝</span><b>ملاحظاتي</b><small>خاصة بيك</small></div>
         <div class="menu-card" onclick="openPage('friends')"><span class="icon">▦</span><b>QRي الشخصي</b><small>إضافة أصدقاء</small></div>
         <div class="menu-card" onclick="goSection('moreComplaint')"><span class="icon">💬</span><b>تواصل مع الإدارة</b><small>شكوى أو مشكلة</small></div>
@@ -372,6 +373,14 @@
         <div class="menu-card" onclick="openPage('library')"><span class="icon">📥</span><b>كتبي أوفلاين</b><small>بدون نت</small></div>
         <div class="menu-card" onclick="loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();syncPending();alert('اتحدثت البيانات ✅')"><span class="icon">🔄</span><b>تحديث البيانات</b><small>كل حاجة جديدة</small></div>
         <div class="menu-card" id="backToAdminCard" style="display:none" onclick="backToAdmin()"><span class="icon">👑</span><b>الرجوع للإدارة</b><small>لوحة الأدمن</small></div>
+      </div>
+
+      <div class="section-title" id="moreGpa">🧮 حاسبة المعدل GPA</div>
+      <div class="box">
+        <p style="text-align:center;color:#9db8d6">اكتب كل مادة: الساعات المعتمدة والدرجة من 4، سطر لكل مادة زي: 3, 3.7</p>
+        <textarea id="gpaInput" rows="6" placeholder="3, 4&#10;2, 3.3&#10;3, 2.7"></textarea>
+        <button onclick="calcGpa()">احسب المعدل</button>
+        <p id="gpaResult" style="text-align:center;font-weight:bold"></p>
       </div>
 
       <div class="section-title" id="moreNotes">📝 ملاحظاتي</div>
@@ -1644,6 +1653,22 @@ document.getElementById('file').onchange=async e=>{
   catch(err){showResult('ما قدرنا نقرأ الكود من الصورة',false);}
 };
 
+function calcGpa(){
+  const lines=document.getElementById('gpaInput').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  let points=0,hours=0,bad=false;
+  for(const line of lines){
+    const [h,g]=line.split(/[,\s]+/).map(Number);
+    if(!h||g===undefined||isNaN(g)||h<=0||g<0||g>4){bad=true;break;}
+    points+=h*g;hours+=h;
+  }
+  const out=document.getElementById('gpaResult');
+  if(bad||!hours){out.textContent='راجع الإدخال: كل سطر ساعات, درجة من 4';return;}
+  const gpa=points/hours;
+  const grade=gpa>=3.5?'ممتاز 🏆':gpa>=3?'جيد جدًا 👍':gpa>=2.5?'جيد':gpa>=2?'مقبول':'ضعيف، شد حيلك 💪';
+  out.textContent='معدلك: '+gpa.toFixed(2)+' من 4 ('+grade+') • مجموع الساعات '+hours;
+  localStorage.setItem('gpaInput',document.getElementById('gpaInput').value);
+}
+document.getElementById('gpaInput').value=localStorage.getItem('gpaInput')||'';
 if(me())showMain();else showAuth('login');
 </script>
 </body>
