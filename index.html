@@ -364,7 +364,7 @@
       </div>
       <div class="section-title">مساعد المواد</div>
       <div class="box">
-        اسأل عن أي حاجة في المواد المرفوعة، وحأبحث ليك فيها وأجاوبك منها.
+        🤖 مساعد ذكاء صناعي مجاني: اسأل عن المواد أو الدراسة أو التطبيق، وحيجاوبك بالعربي.
         <input id="assistantQuestion" placeholder="مثال: شنو هي المصفوفة؟">
         <button onclick="askAssistant()">اسأل المساعد</button>
         <div id="assistantAnswer"></div>
@@ -1485,7 +1485,7 @@ function downloadMaterial(index){downloadFile(materials[index]);}
 function downloadHomework(index){downloadFile(homeworks[index]);}
 function downloadCurrent(){if(currentMaterial)downloadFile(currentMaterial);}
 
-function askAssistant(){
+async function askAssistant(){
   const question=document.getElementById('assistantQuestion').value.trim();
   const box=document.getElementById('assistantAnswer');
   box.style.display='block';
@@ -1498,18 +1498,26 @@ function askAssistant(){
     let score=0;words.forEach(w=>{if(text.includes(w))score++;});
     if(score>bestScore){bestScore=score;best=m;}
   });
-  if(!best||bestScore===0){
-    box.textContent='ما لقيت إجابة في المواد المرفوعة لسه. جرب كلمات من اسم المادة أو الدرس.';return;
+  box.textContent='🤖 بفكر...';
+  const context=best&&bestScore>0
+    ?'\nمن مواد الطالب ('+best.subject+' - '+best.title+'): '+String(best.content||best.description||'').slice(0,1200)
+    :'';
+  const prompt='انت مساعد ذكاء صناعي في تطبيق tendz لطلاب جامعة بحري. جاوب بالعربية البسيطة وباختصار مفيد. سؤال الطالب: '+question+context;
+  try{
+    const res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai',
+      {signal:AbortSignal.timeout(45000)});
+    if(!res.ok)throw new Error('ai');
+    const answer=(await res.text()).trim();
+    if(!answer)throw new Error('ai');
+    box.innerHTML=escapeHtml(answer).replace(/\n/g,'<br>')
+      +(best&&bestScore>0?`<button onclick="openMaterial(${materials.indexOf(best)})">📄 فتح المادة المرتبطة</button>`:'');
+  }catch(e){
+    if(best&&bestScore>0){
+      box.innerHTML=escapeHtml('الذكاء الصناعي ما رد هسي، لكن لقيت ليك ده في '+best.subject+':\n'
+        +String(best.content||best.description||'افتح الملف وحتلقى الشرح فيهو.').slice(0,600)).replace(/\n/g,'<br>')
+        +`<button onclick="openMaterial(${materials.indexOf(best)})">قراءة الملف داخل التطبيق</button>`;
+    }else box.textContent='المساعد ما قدر يرد هسي، الشبكة ضعيفة. حاول تاني بعد شوية.';
   }
-  let answer='لقيت ليك ده في مادة '+best.subject+'، في '+best.title+':\n';
-  if(best.content){
-    const sentences=best.content.split(/[.。\n]/).map(s=>s.trim()).filter(Boolean);
-    const matched=sentences.filter(s=>words.some(w=>s.includes(w))).slice(0,3);
-    answer+=matched.length?matched.join('. ')+'.':best.content.slice(0,400);
-  }else if(best.description)answer+=best.description;
-  else answer+='افتح الملف وحتلقى الشرح فيهو.';
-  box.innerHTML=escapeHtml(answer).replace(/\n/g,'<br>')+
-    `<button onclick="openMaterial(${materials.indexOf(best)})">قراءة الملف داخل التطبيق</button>`;
 }
 
 function lectureRowHtml(x){
