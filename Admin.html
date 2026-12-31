@@ -1302,7 +1302,8 @@ function printReport(){
     <p>الفترة: من ${from} إلى ${to} • الصفوف الحمراء حضورها أقل من 75%</p>
     <table><tr><th>#</th><th>الاسم</th><th>الرقم الجامعي</th><th>حضر</th><th>غاب</th><th>النسبة</th>
     ${subjects.map(x=>`<th>${escapeHtml(x)}<br>حضر/غاب</th>`).join('')}</tr>${rows}</table>
-    <script>window.onload=()=>window.print()<\/script></body></html>`);
+    <script>window.onload=()=>window.print()<\/script>
+</body></html>`);
   w.document.close();
 }
 async function addHomework(){
@@ -1490,6 +1491,26 @@ try{
     if(currentAdmin&&currentAdmin.uid)enterApp();
   }
 }catch(e){localStorage.removeItem('pulseAdmin');}
+</script>
+
+<script>
+// Stability guard: never show a dead white screen.
+window.addEventListener('error',function(){
+  try{
+    var t=document.getElementById('errorToast');
+    if(!t){t=document.createElement('div');t.id='errorToast';
+      t.style.cssText='position:fixed;bottom:96px;right:14px;left:14px;z-index:99;background:#1e2329;color:#eaecef;border:1px solid #f6465d;border-radius:10px;padding:12px;text-align:center;font-size:14px';
+      document.body.appendChild(t);}
+    t.textContent='حصل خطأ بسيط، التطبيق لسه شغال. لو علّق اقفلو وافتحو.';
+    t.style.display='block';setTimeout(function(){t.style.display='none'},5000);
+  }catch(_){}
+});
+window.addEventListener('unhandledrejection',function(e){e.preventDefault();});
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.doubleTapGuard)return;
+  b.dataset.doubleTapGuard='1';setTimeout(function(){delete b.dataset.doubleTapGuard},900);
+},true);
 </script>
 </body>
 </html>
