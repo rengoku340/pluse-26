@@ -501,8 +501,8 @@ async function adminLogin(){
       msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
     }
     if(authUid){
-      await db.collection('admins').doc(uid).set(
-        {authUid,passwordHash:firebase.firestore.FieldValue.delete()},{merge:true});
+      try{await db.collection('admins').doc(uid).set(
+        {authUid,passwordHash:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
     }
     currentAdmin={
       name:name||d.name||(uid===SUPER_ADMIN_UID?SUPER_ADMIN_NAME:uid),
@@ -510,7 +510,10 @@ async function adminLogin(){
       role:d.role||(uid===SUPER_ADMIN_UID?'super':'admin')
     };
     enterApp();
-  }catch(e){msg.style.color='#ff8fa0';msg.textContent='الشبكة ضعيفة، حاول تاني';}
+  }catch(e){msg.style.color='#ff8fa0';
+    msg.textContent=e&&e.code==='permission-denied'
+      ?'الدخول اترفض من قواعد الأمان (permission-denied)'
+      :'الشبكة ضعيفة، حاول تاني'+(e&&e.code?' ('+e.code+')':'');}
 }
 
 function bufferToBase64(buffer){return btoa(String.fromCharCode(...new Uint8Array(buffer)));}
