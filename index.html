@@ -1171,12 +1171,17 @@ async function searchFriend(){
           <b style="font-size:20px">${escapeHtml(searchedFriend.name)}</b><br>
           <small style="color:#bcd7f5">${escapeHtml(searchedFriend.department||'')} • ${escapeHtml(searchedFriend.uid)}<br>
           ${searchedFriend.phone?'📞 '+escapeHtml(searchedFriend.phone):''}</small>
-          <button class="green-btn" onclick="sendFriendRequest()">إضافة صديق</button>
+          <button class="green-btn" id="addFriendBtn" onclick="sendFriendRequest()">إضافة صديق</button>
           <button class="danger" data-uid="${escapeAttr(searchedFriend.uid)}" data-name="${escapeAttr(searchedFriend.name)}"
             onclick="blockPerson(this.dataset.uid,this.dataset.name)">حظر</button>
         </div>
       </div>`;
   }catch(e){msg.style.color='#ff8fa0';msg.textContent='البحث ما تم، الشبكة ضعيفة';}
+}
+function markFriendSent(text){
+  const btn=document.getElementById('addFriendBtn');
+  if(btn){btn.textContent=text||'تم إرسال الطلب ✓';btn.disabled=true;
+    btn.style.background='#2b3139';btn.style.color='#848e9c';}
 }
 async function sendFriendRequest(){
   const msg=document.getElementById('friendMsg');
@@ -1189,6 +1194,7 @@ async function sendFriendRequest(){
       const status=(existing1.exists?existing1:existing2).data().status;
       msg.style.color='#ffd54f';
       msg.textContent=status==='accepted'?searchedFriend.name+' صاحبك أصلاً ✅':'في طلب صداقة بينكم لسه ما اتقبل';
+      markFriendSent(status==='accepted'?'أصدقاء ✓':'تم إرسال الطلب ✓');
       return;
     }
     await withTimeout(db.collection('friendRequests').doc(s.uid+'_'+uid).set({
@@ -1196,7 +1202,7 @@ async function sendFriendRequest(){
       toUid:uid,toName:searchedFriend.name,toPhoto:safeUrl(searchedFriend.photo||''),
       toCover:safeUrl(searchedFriend.cover||''),status:'pending',day:todayKey,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()}),15000);
-    toast('اترسل طلب الصداقة ✓');
+    toast('اترسل طلب الصداقة ✓');markFriendSent();
     msg.style.color='#69f0ae';
     msg.textContent='اترسل طلب الصداقة لـ '+searchedFriend.name+' ✅';msg.scrollIntoView({behavior:'smooth',block:'center'});
     loadFriends();
@@ -1210,7 +1216,7 @@ async function sendFriendRequest(){
     }
     msg.style.color='#ffd54f';
     msg.textContent='اتحفظ طلب الصداقة، وحيترسل أول ما الشبكة ترجع ✅';
-    toast('اتحفظ الطلب، حيترسل لمن الشبكة ترجع');
+    toast('اتحفظ الطلب، حيترسل لمن الشبكة ترجع');markFriendSent('تم ✓ حيترسل لمن الشبكة ترجع');
     msg.scrollIntoView({behavior:'smooth',block:'center'});updateSyncStatus();
   }
 }
