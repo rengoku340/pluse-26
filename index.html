@@ -1075,7 +1075,7 @@ async function addNote(){
   const title=document.getElementById('noteTitle').value.trim();
   const body=document.getElementById('noteBody').value.trim();
   if(!body)return alert('اكتب الملاحظة أولاً');
-  const s=me();
+  const s=me();toast('اتحفظت ملاحظتك ✓');
   try{
     await db.collection('notes').add({
       uid:s.uid,title:title||'بدون عنوان',body,day:todayKey,
@@ -1171,7 +1171,7 @@ async function searchFriend(){
 async function sendFriendRequest(){
   const msg=document.getElementById('friendMsg');
   const s=me();if(!searchedFriend)return;
-  const uid=searchedFriend.uid;
+  const uid=searchedFriend.uid;toast('بيترسل طلب الصداقة...');
   try{
     const existing1=await db.collection('friendRequests').doc(s.uid+'_'+uid).get();
     const existing2=await db.collection('friendRequests').doc(uid+'_'+s.uid).get();

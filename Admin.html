@@ -816,6 +816,7 @@ async function createPoll(){
   const options=[1,2,3,4].map(i=>document.getElementById('pollOption'+i).value.trim()).filter(Boolean);
   if(!question)return alert('اكتب سؤال الاستفتاء');
   if(options.length<2)return alert('اكتب خيارين على الأقل');
+  toast('بيتنشر الاستفتاء...');
   await db.collection('polls').add({
     question,options,author:currentAdmin.name,day:todayKey,
     time:new Date().toLocaleTimeString('ar-EG'),
@@ -1088,6 +1089,14 @@ async function downloadBackup(){
     a.download='tendz-backup-'+todayKey+'.json';a.click();URL.revokeObjectURL(a.href);
     msg.textContent='اتنزلت النسخة ✅ ('+data.students.length+' طالب، '+data.attendance.length+' سجل حضور)';
   }catch(e){msg.textContent='ما تمت النسخة: '+(e.code||e.message||'الشبكة ضعيفة');}
+}
+function toast(text){
+  let t=document.getElementById('appToast');
+  if(!t){t=document.createElement('div');t.id='appToast';
+    t.style.cssText='position:fixed;bottom:96px;right:14px;left:14px;z-index:98;background:#1e2329;color:#eaecef;border:1px solid #0ecb81;border-radius:10px;padding:12px;text-align:center;font-size:14px';
+    document.body.appendChild(t);}
+  t.textContent=text;t.style.display='block';
+  clearTimeout(t._timer);t._timer=setTimeout(()=>{t.style.display='none'},3000);
 }
 async function askAdminAi(){
   const q=document.getElementById('adminAiQuestion').value.trim();
@@ -1474,6 +1483,7 @@ async function publishNews(){
   const title=document.getElementById('newsTitle').value.trim();
   const body=document.getElementById('newsBody').value.trim();
   if(!title||!body)return alert('اكتب عنوان الخبر ونصو');
+  toast('بيتنشر الخبر...');
   await db.collection('news').add({
     title,body,author:currentAdmin.name,day:todayKey,
     time:new Date().toLocaleTimeString('ar-EG'),
