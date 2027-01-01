@@ -1115,7 +1115,7 @@ async function syncPendingSession(){
   try{
     const pending=JSON.parse(raw);
     await db.collection('sessions').doc(pending.day).set({
-      day:pending.day,subject:pending.subject,createdBy:currentAdmin.name,
+      day:pending.day,subject:pending.subject,createdBy:currentAdmin.name||currentAdmin.uid,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
     localStorage.removeItem('pendingSession');
     if(pending.day===todayKey){todaySession=true;todaySubject=pending.subject;updateSessionUI();}
@@ -1129,7 +1129,7 @@ async function createSession(){
   if(!navigator.onLine)return showOfflineQR();
   try{
     await db.collection('sessions').doc(todayKey).set({
-      day:todayKey,subject,createdBy:currentAdmin.name,
+      day:todayKey,subject,createdBy:currentAdmin.name||currentAdmin.uid,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     todaySession=true;todaySubject=subject;updateSessionUI();
     await logAction('تفعيل حضور',todayKey+' - '+subject);
@@ -1345,7 +1345,7 @@ async function makeAdmin(uid){
   try{
     const passwordHash=await sha256Hex('PULSE26-ADMIN-'+password);
     await db.collection('admins').doc(uid).set({
-      name:s?s.name:uid,uid,role:'admin',passwordHash,createdBy:currentAdmin.name,
+      name:s?s.name:uid,uid,role:'admin',passwordHash,createdBy:currentAdmin.name||currentAdmin.uid,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     await logAction('تعيين أدمن',uid);
     alert('بقى أدمن ✅');loadAdmins();loadReport();
@@ -1369,8 +1369,8 @@ async function addAdmin(){
     const existing=await db.collection('admins').doc(uid).get();
     if(existing.exists)return alert('الزول ده أدمن أصلًا');
     const passwordHash=await sha256Hex('PULSE26-ADMIN-'+tempPassword);
-    await db.collection('admins').doc(uid).set({name:name,uid:uid,role:'admin',passwordHash:passwordHash,createdBy:currentAdmin.name});
-    logAdmin('إضافة أدمن',name+' ('+uid+')');
+    await db.collection('admins').doc(uid).set({name:name,uid:uid,role:'admin',passwordHash:passwordHash,createdBy:currentAdmin.name||currentAdmin.uid});
+    logAction('إضافة أدمن',name+' ('+uid+')');
     document.getElementById('newAdminName').value='';
     document.getElementById('newAdminUid').value='';
     document.getElementById('newAdminPassword').value='';
