@@ -506,6 +506,7 @@
         <input id="newAdminPassword" type="password" placeholder="كلمة سر جديدة لحسابي">
         <button onclick="changeMyPassword()">تغيير كلمة سري</button>
         <button class="alt" onclick="enterAsStudent()">الدخول كطالب</button>
+        <button class="alt" onclick="clearAppCache()">🧹 مسح الكاش وتحديث التطبيق</button>
         <button class="red" onclick="adminLogout()">تسجيل الخروج</button>
       </div>
     </div>
@@ -628,6 +629,12 @@ async function ensureAuthAccount(uid,password,role,allowCreate=true){
   }
 }
 
+async function clearAppCache(){
+  try{const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)));}catch(e){}
+  try{const regs=await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(r=>r.unregister()));}catch(e){}
+  location.reload(true);
+}
 async function adminLogin(){
   const name=document.getElementById('loginName').value.trim();
   const uid=document.getElementById('loginUid').value.trim();
