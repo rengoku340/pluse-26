@@ -553,7 +553,7 @@ async function sha256Hex(str){
 
 
 function authEmail(uid,role){return uid+'@'+role+'.tendz.app';}
-async function ensureAuthAccount(uid,password,role){
+async function ensureAuthAccount(uid,password,role,allowCreate=true){
   // Firebase Auth is the real credential store. Legacy passwordHash login is
   // only a migration bridge until Email/Password is enabled in the console.
   try{
@@ -562,7 +562,7 @@ async function ensureAuthAccount(uid,password,role){
       {uid,role:role==='admins'?'admin':'student'},{merge:true}).catch(()=>{});
     return cred.user.uid;
   }catch(e){
-    if(e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'||e.code==='auth/invalid-login-credentials'){
+    if(allowCreate&&(e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'||e.code==='auth/invalid-login-credentials')){
       try{
         const cred=await firebase.auth().createUserWithEmailAndPassword(authEmail(uid,role),password);
         await db.collection('authIndex').doc(cred.user.uid).set(
@@ -592,8 +592,18 @@ async function adminLogin(){
     if(d.passwordHash&&!legacyValid){
       msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
     }
-    const authUid=await ensureAuthAccount(uid,password,'admins');
+    // Security: never create an admin account from the login screen.
+    // An admin must already exist with a password set by the super admin
+    // (passwordHash) or a migrated Auth account (authUid).
+    if(!d.passwordHash&&!d.authUid){
+      msg.style.color='#ff8fa0';
+      msg.textContent='الحساب ده ما مفعّل كأدمن، كلم الأدمن الرئيسي';return;
+    }
+    const authUid=await ensureAuthAccount(uid,password,'admins',legacyValid);
     if(!legacyValid&&!authUid){
+      msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
+    }
+    if(d.authUid&&authUid!==d.authUid){
       msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
     }
     if(authUid){
