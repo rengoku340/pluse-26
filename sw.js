@@ -1,4 +1,4 @@
-const CACHE = 'tendz-v23';
+const CACHE = 'tendz-v24';
 const CORE_FILES = [
   './',
   './index.html',
