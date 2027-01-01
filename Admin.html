@@ -503,7 +503,7 @@
       <div class="box">
         <button class="green" id="enableAdminFingerprintBtn" onclick="enableAdminFingerprint()">👆 تفعيل الدخول بالبصمة في الجهاز ده</button>
         <button class="alt" id="disableAdminFingerprintBtn" style="display:none" onclick="disableAdminFingerprint()">إيقاف البصمة</button>
-        <input id="newAdminPassword" type="password" placeholder="كلمة سر جديدة لحسابي">
+        <input id="myNewPassword" type="password" placeholder="كلمة سر جديدة لحسابي">
         <button onclick="changeMyPassword()">تغيير كلمة سري</button>
         <button class="alt" onclick="enterAsStudent()">الدخول كطالب</button>
         <button class="alt" onclick="clearAppCache()">🧹 مسح الكاش وتحديث التطبيق</button>
@@ -778,7 +778,7 @@ function adminLogout(){
   location.href='index.html';
 }
 async function changeMyPassword(){
-  const password=document.getElementById('newAdminPassword').value;
+  const password=document.getElementById('myNewPassword').value;
   if(!password||password.length<8)return alert('اكتب كلمة سر جديدة (8 أحرف على الأقل)');
   try{
     if(firebase.auth().currentUser){
@@ -788,7 +788,7 @@ async function changeMyPassword(){
       await db.collection('admins').doc(currentAdmin.uid).set({passwordHash},{merge:true});
     }
     await logAction('تغيير كلمة سر','غير كلمة سر حسابو');
-    document.getElementById('newAdminPassword').value='';
+    document.getElementById('myNewPassword').value='';
     alert('اتغيرت كلمة سرك ✅');
   }catch(e){alert('ما اتغيرت كلمة السر');}
 }

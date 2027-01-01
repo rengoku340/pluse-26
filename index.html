@@ -484,7 +484,7 @@
       <div id="libraryHome">
         <div class="section-title">المكتبة</div>
         <input id="materialSearch" placeholder="ابحث باسم المادة أو الملف" oninput="drawMaterials()">
-        <div id="searchResults"></div>
+        <div id="globalSearchResults"></div>
         <div class="subjects-grid" id="subjectsGrid"></div>
       </div>
       <div id="librarySubject" style="display:none">
@@ -1893,7 +1893,7 @@ async function clearAppCache(){
   location.reload();
 }
 function globalSearchFn(q){
-  const box=document.getElementById('searchResults');
+  const box=document.getElementById('globalSearchResults');
   q=q.trim(); if(q.length<2){box.innerHTML='';return;}
   const mats=(materials.length?materials:JSON.parse(localStorage.getItem('cachedMaterials')||'[]'))
     .filter(m=>((m.title||'')+' '+(m.subject||'')).includes(q)).slice(0,8);
