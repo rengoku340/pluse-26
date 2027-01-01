@@ -49,7 +49,7 @@ service cloud.firestore {
     }
 
     match /students/{uid} {
-      allow get: if true;
+      allow get: if signedIn();
       allow list: if signedIn();
       allow create: if signedIn() && myUid() == uid
         && noPasswordFields(request.resource.data);
@@ -59,7 +59,7 @@ service cloud.firestore {
     }
 
     match /admins/{uid} {
-      allow get: if true;
+      allow get: if signedIn();
       allow list: if isAdmin();
       allow create, update, delete: if isAdmin()
         && noPasswordFields(request.resource.data);
@@ -115,8 +115,10 @@ service cloud.firestore {
     }
 
     match /messages/{messageId} {
-      allow read: if signedIn()
+      allow get: if signedIn()
         && myUid() in [resource.data.fromUid, resource.data.toUid];
+      allow list: if signedIn() && myUid() in resource.data.participants;
+      allow list: if signedIn() && resource.data.toUid == myUid();
       allow create: if signedIn() && request.resource.data.fromUid == myUid();
       allow update: if signedIn()
         && myUid() in [resource.data.fromUid, resource.data.toUid];

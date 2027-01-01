@@ -852,25 +852,18 @@ async function loginStudent(){
   if(!id||!password)return authMessage('اكتب الرقم الجامعي وكلمة السر');
   btn.disabled=true;authMessage('جاري تسجيل الدخول...',true);
   try{
-    let doc=await db.collection('students').doc(id).get();
-    if(!doc.exists){
-      const snap=await db.collection('students').where('phone','==',id).get();
-      if(!snap.empty)doc=snap.docs[0];
-    }
+    const authUid=await ensureAuthAccount(id,password,'students',false);
+    if(!authUid){btn.disabled=false;
+      return authMessage('الرقم أو كلمة السر غلط، سجل أول مرة لو ما سجلت');}
+    const doc=await db.collection('students').doc(id).get();
     if(!doc.exists){btn.disabled=false;
       return authMessage('ما لقينا حساب بالرقم ده، سجل أول مرة لو ما سجلت');}
     const data=doc.data();
-    const passwordHash=await hashPassword(password);
-    if(data.passwordHash&&data.passwordHash!==passwordHash){btn.disabled=false;
-      return authMessage('كلمة السر غلط');}
-    const authUid=await ensureAuthAccount(data.uid,password,'students');
-    if(data.authUid&&!authUid){btn.disabled=false;
+    if(data.authUid&&data.authUid!==authUid){btn.disabled=false;
       return authMessage('كلمة السر غلط');}
     if(authUid){
       try{await db.collection('students').doc(data.uid).set(
         {authUid,passwordHash:firebase.firestore.FieldValue.delete(),password:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
-    }else if(!data.passwordHash){
-      await db.collection('students').doc(data.uid).set({passwordHash},{merge:true});
     }
     sessionStorage.removeItem('enterAsStudent');
     saveSession({name:data.name,uid:data.uid,phone:data.phone||'',email:data.email||'',

@@ -645,6 +645,13 @@ async function clearAppCache(){
     await Promise.all(regs.map(r=>r.unregister()));}catch(e){}
   location.reload(true);
 }
+async function createAdminAuth(uid,password){
+  const secondary=firebase.initializeApp(firebase.app().options,'admin-creator-'+Date.now());
+  try{
+    const cred=await secondary.auth().createUserWithEmailAndPassword(authEmail(uid,'admins'),password);
+    return cred.user.uid;
+  }finally{await secondary.delete().catch(()=>{});}
+}
 async function adminLogin(){
   const name=document.getElementById('loginName').value.trim();
   const uid=document.getElementById('loginUid').value.trim();
@@ -653,33 +660,17 @@ async function adminLogin(){
   msg.style.color='#fff';msg.textContent='جاري تسجيل الدخول...';
   if(!uid||!password){msg.style.color='#ff8fa0';msg.textContent='اكتب الرقم الجامعي وكلمة السر';return;}
   try{
+    const authUid=await ensureAuthAccount(uid,password,'admins',false);
+    if(!authUid){
+      msg.style.color='#ff8fa0';msg.textContent='البيانات غلط أو إنت ما أدمن';return;
+    }
     const doc=await db.collection('admins').doc(uid).get();
     if(!doc.exists){
       msg.style.color='#ff8fa0';msg.textContent='البيانات غلط أو إنت ما أدمن';return;
     }
     const d=doc.data();
-    const passHash=await sha256Hex('PULSE26-ADMIN-'+password);
-    const legacyValid=Boolean(d.passwordHash&&d.passwordHash===passHash);
-    if(d.passwordHash&&!legacyValid){
-      msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
-    }
-    // Security: never create an admin account from the login screen.
-    // An admin must already exist with a password set by the super admin
-    // (passwordHash) or a migrated Auth account (authUid).
-    if(!d.passwordHash&&!d.authUid){
-      msg.style.color='#ff8fa0';
-      msg.textContent='الحساب ده ما مفعّل كأدمن، كلم الأدمن الرئيسي';return;
-    }
-    const authUid=await ensureAuthAccount(uid,password,'admins',legacyValid);
-    if(!legacyValid&&!authUid){
-      msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
-    }
-    if(d.authUid&&authUid!==d.authUid){
-      msg.style.color='#ff8fa0';msg.textContent='كلمة السر غلط';return;
-    }
-    if(authUid){
-      try{await db.collection('admins').doc(uid).set(
-        {authUid,passwordHash:firebase.firestore.FieldValue.delete(),password:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
+    if(!d.authUid||d.authUid!==authUid){
+      msg.style.color='#ff8fa0';msg.textContent='الحساب ده ما مفعّل كأدمن، كلم الأدمن الرئيسي';return;
     }
     currentAdmin={
       name:name||d.name||(uid===SUPER_ADMIN_UID?SUPER_ADMIN_NAME:uid),
@@ -1361,9 +1352,9 @@ async function makeAdmin(uid){
   const password=prompt('كلمة سر الأدمن الجديد '+(s?s.name:uid));
   if(!password||password.length<8)return alert('كلمة السر لازم تكون 8 أحرف على الأقل');
   try{
-    const passwordHash=await sha256Hex('PULSE26-ADMIN-'+password);
+    const newAuthUid=await createAdminAuth(uid,password);
     await db.collection('admins').doc(uid).set({
-      name:s?s.name:uid,uid,role:'admin',passwordHash,createdBy:currentAdmin.name||currentAdmin.uid,
+      name:s?s.name:uid,uid,role:'admin',authUid:newAuthUid,createdBy:currentAdmin.name||currentAdmin.uid,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     await logAction('تعيين أدمن',uid);
     alert('بقى أدمن ✅');loadAdmins();loadReport();
@@ -1386,8 +1377,8 @@ async function addAdmin(){
   try{
     const existing=await db.collection('admins').doc(uid).get();
     if(existing.exists)return alert('الزول ده أدمن أصلًا');
-    const passwordHash=await sha256Hex('PULSE26-ADMIN-'+tempPassword);
-    await db.collection('admins').doc(uid).set({name:name,uid:uid,role:'admin',passwordHash:passwordHash,createdBy:currentAdmin.name||currentAdmin.uid});
+    const newAuthUid=await createAdminAuth(uid,tempPassword);
+    await db.collection('admins').doc(uid).set({name:name,uid:uid,role:'admin',authUid:newAuthUid,createdBy:currentAdmin.name||currentAdmin.uid});
     logAction('إضافة أدمن',name+' ('+uid+')');
     document.getElementById('newAdminName').value='';
     document.getElementById('newAdminUid').value='';
