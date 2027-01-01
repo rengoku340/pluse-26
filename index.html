@@ -1181,11 +1181,12 @@ async function sendFriendRequest(){
       msg.textContent=status==='accepted'?searchedFriend.name+' صاحبك أصلاً ✅':'في طلب صداقة بينكم لسه ما اتقبل';
       return;
     }
-    await db.collection('friendRequests').doc(s.uid+'_'+uid).set({
+    await withTimeout(db.collection('friendRequests').doc(s.uid+'_'+uid).set({
       fromUid:s.uid,fromName:s.name,fromPhoto:safeUrl(s.photo||''),fromCover:safeUrl(s.cover||''),
       toUid:uid,toName:searchedFriend.name,toPhoto:safeUrl(searchedFriend.photo||''),
       toCover:safeUrl(searchedFriend.cover||''),status:'pending',day:todayKey,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()}),15000);
+    toast('اترسل طلب الصداقة ✓');
     msg.style.color='#69f0ae';
     msg.textContent='اترسل طلب الصداقة لـ '+searchedFriend.name+' ✅';
     loadFriends();
