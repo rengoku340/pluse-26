@@ -1188,9 +1188,10 @@ async function sendFriendRequest(){
       createdAt:firebase.firestore.FieldValue.serverTimestamp()}),15000);
     toast('اترسل طلب الصداقة ✓');
     msg.style.color='#69f0ae';
-    msg.textContent='اترسل طلب الصداقة لـ '+searchedFriend.name+' ✅';
+    msg.textContent='اترسل طلب الصداقة لـ '+searchedFriend.name+' ✅';msg.scrollIntoView({behavior:'smooth',block:'center'});
     loadFriends();
-  }catch(e){msg.style.color='#ff8fa0';msg.textContent='ما اترسل ('+(e.code||'الشبكة ضعيفة')+')، حاول تاني';}
+  }catch(e){msg.style.color='#ff8fa0';msg.textContent='ما اترسل ('+(e.code||e.message||'الشبكة ضعيفة')+')، حاول تاني';
+    toast('ما اترسل طلب الصداقة، حاول تاني');msg.scrollIntoView({behavior:'smooth',block:'center'});}
 }
 async function answerRequest(id,status){
   await db.collection('friendRequests').doc(id).set({status},{merge:true});loadFriends();
