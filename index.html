@@ -8,6 +8,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
+<meta property="og:title" content="tendz">
+<meta property="og:description" content="حضور ومواد وجدول للطلاب">
+<meta property="og:image" content="https://rengoku340.github.io/pluse-26/icon.svg">
 <meta name="theme-color" content="#050f1f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -280,6 +283,27 @@
     padding:18px;margin:14px 0;text-align:center;box-shadow:0 10px 28px rgba(240,185,11,.35)}
   .invite-card b{font-size:18px}
   .invite-card button{background:#181a20!important;color:#f0b90b!important;margin-top:10px}
+
+  /* 17 design polish tips */
+  :root{--hue:220;--surface:hsl(var(--hue),18%,12%);--surface2:hsl(var(--hue),18%,16%);
+    --text:hsl(var(--hue),20%,94%);--muted:hsl(var(--hue),12%,68%);--accent:#f0b90b;
+    --shadow:0 10px 28px hsla(var(--hue),60%,4%,.55)}
+  html,body{overflow-x:hidden;max-width:100vw}
+  body{font-feature-settings:"zero" 1;font-variant-numeric:tabular-nums slashed-zero;
+    min-height:100svh}
+  .page,.screen{min-height:100svh}
+  small,.muted{font-weight:500;letter-spacing:.1px}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{
+    outline:2px solid var(--accent);outline-offset:2px}
+  .menu-card,.box,.stat{box-shadow:var(--shadow)!important}
+  .invite-card,.cover{background:linear-gradient(135deg,#f8d33a 0%,#f0b90b 55%,#d99a06 100%)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .menu-card,.box,.stat{animation:fadeUp .42s cubic-bezier(.22,1,.36,1) both}
+  .friend-row,.item{display:flex;align-items:center;gap:10px}
+  .friend-row button{flex:0 0 auto;white-space:nowrap}
+  blockquote,.quote{hanging-punctuation:first}
+  mark,.highlight{background:var(--accent);color:#181a20;padding:0 4px;border-radius:4px}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
