@@ -699,7 +699,7 @@ function validCode(code){
 }
 const SUPER_ADMIN_UID="1102569726";
 const DAY_NAMES=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
-const SUBJECTS=["مهارات اللغة الإنجليزية 1","مهارات الدراسة الجامعية","مهارات اللغة الإنجليزية 2","حساب التفاضل والتكامل 1","مقدمة إلى علوم الحاسوب","الرياضيات الأساسية","مقدمة الإحصاء"];
+const SUBJECTS=["مهارات اللغة الإنجليزية I","مهارات الدراسة الجامعية","مهارات اللغة الإنجليزية II","حسبان 1","مقدمة إلى علوم حاسوب","الرياضيات الأساسية","مقدمة الإحصاء"];
 const SUBJECT_ICONS=["🗣️","🎓","💬","∫","💻","➗","📊"];
 const MATERIAL_TYPES=["شيتات","كتب","امتحانات","واجبات وتمارين"];
 const TYPE_ICONS={"شيتات":"📄","كتب":"📚","امتحانات":"📝","واجبات وتمارين":"✏️"};
@@ -838,9 +838,11 @@ async function saveStudent(){
     photo:existing?safeUrl(existing.photo||''):'',cover:existing?safeUrl(existing.cover||''):''};
   sessionStorage.removeItem('enterAsStudent');
   const authUid=await ensureAuthAccount(uid,password,'students');
+  if(!authUid){btn.disabled=false;
+    return authMessage('الرقم ده مسجل قبل كده أو الشبكة ضعيفة، ادخل من تسجيل دخول');}
   saveSession(student,remember);
   localStorage.setItem('pendingStudent',JSON.stringify(
-    authUid?{...student,authUid}:{...student,passwordHash}));
+    {...student,authUid}));
   btn.disabled=false;showMain();syncPending();
 }
 

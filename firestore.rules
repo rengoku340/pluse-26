@@ -44,7 +44,11 @@ service cloud.firestore {
     match /authIndex/{authUid} {
       allow read: if signedIn() && request.auth.uid == authUid;
       allow create, update: if signedIn() && request.auth.uid == authUid
-        && request.resource.data.role in ['student', 'admin'];
+        && request.resource.data.role in ['student', 'admin']
+        && ((request.resource.data.role == 'student'
+             && request.auth.token.email == request.resource.data.uid + '@students.tendz.app')
+            || (request.resource.data.role == 'admin'
+             && request.auth.token.email == request.resource.data.uid + '@admins.tendz.app'));
       allow delete: if false;
     }
 
