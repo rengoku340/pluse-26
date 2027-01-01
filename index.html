@@ -1713,7 +1713,7 @@ async function loadStats(){
       ]);
     drawExamCount(examDoc.exists?examDoc.data():null);
     const data=settings.exists?settings.data():{};
-    const lectures=((data.lectures&&data.lectures.length)?data.lectures:DEFAULT_LECTURES).slice().sort((a,b)=>a.day-b.day||(a.from||'').localeCompare(b.from||''));
+    const lectures=DEFAULT_LECTURES.slice().sort((a,b)=>a.day-b.day||(a.from||'').localeCompare(b.from||''));
     drawNextLecture(lectures);
     const cancelled=cancelledSnap.docs.map(d=>d.id);
     const sessionMap={};
