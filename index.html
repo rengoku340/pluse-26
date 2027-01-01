@@ -608,9 +608,10 @@ async function installApp(){
   document.getElementById('installBanner').style.display='none';
 }
 async function shareApp(){
+  const apkUrl='https://rengoku340.github.io/pluse-26/tendz.apk';
   toast('بيتجهز ملف التطبيق للمشاركة...');
   try{
-    const res=await fetch('https://rengoku340.github.io/pluse-26/tendz.apk');
+    const res=await fetch(apkUrl);
     if(!res.ok)throw new Error('apk');
     const blob=await res.blob();
     const file=new File([blob],'tendz.apk',{type:'application/vnd.android.package-archive'});
@@ -618,10 +619,27 @@ async function shareApp(){
       await navigator.share({title:'tendz',text:'تطبيق tendz: حضور ومكتبة وأصدقاء',files:[file]});
       return;
     }
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download='tendz.apk';a.click();URL.revokeObjectURL(a.href);
-    toast('اتنزل ملف التطبيق، شاركو من ملفاتك');
-  }catch(e){toast('ما قدرنا نجهز ملف التطبيق، الشبكة ضعيفة');}
+    if(navigator.share){
+      await navigator.share({title:'tendz',text:'تطبيق tendz: حضور ومكتبة وأصدقاء',url:apkUrl});
+      return;
+    }
+    throw new Error('noshare');
+  }catch(e){
+    if(e&&e.name==='AbortError')return;
+    const text=encodeURIComponent('تطبيق tendz: حضور ومكتبة وأصدقاء '+apkUrl);
+    const box=document.createElement('div');
+    box.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:flex-end';
+    box.innerHTML='<div style="background:#161a1e;width:100%;border-radius:24px 24px 0 0;padding:20px;text-align:center">'
+      +'<b>شارك التطبيق</b><div style="display:grid;gap:10px;margin-top:14px">'
+      +'<a style="background:#25d366;color:#fff;padding:14px;border-radius:999px;text-decoration:none;font-weight:700" href="https://wa.me/?text='+text+'" target="_blank">واتساب</a>'
+      +'<a style="background:#229ed9;color:#fff;padding:14px;border-radius:999px;text-decoration:none;font-weight:700" href="https://t.me/share/url?url='+encodeURIComponent(apkUrl)+'&text='+text+'" target="_blank">تيليجرام</a>'
+      +'<button id="copyApk" style="padding:14px">نسخ رابط التطبيق</button>'
+      +'<button id="closeShare" style="padding:14px;background:#2b3139;color:#eaecef">إغلاق</button></div></div>';
+    document.body.appendChild(box);
+    box.querySelector('#closeShare').onclick=()=>box.remove();
+    box.querySelector('#copyApk').onclick=async()=>{await navigator.clipboard.writeText(apkUrl);toast('اتنسخ رابط التطبيق');box.remove();};
+    box.onclick=e=>{if(e.target===box)box.remove();};
+  }
 }
 function updateOfflineBar(){document.getElementById('offlineBar').style.display=navigator.onLine?'none':'block';}
 window.addEventListener('online',updateOfflineBar);
