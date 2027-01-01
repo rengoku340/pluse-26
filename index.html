@@ -674,7 +674,7 @@ function saveSession(student,remember){
 }
 function getQueue(key){try{return JSON.parse(localStorage.getItem(key)||'[]');}catch(e){return [];}}
 function setQueue(key,value){localStorage.setItem(key,JSON.stringify(value));updateSyncStatus();}
-function pendingCount(){return getQueue('pendingAttendance').length+getQueue('pendingComplaints').length+(localStorage.getItem('pendingStudent')?1:0);}
+function pendingCount(){return getQueue('pendingAttendance').length+getQueue('pendingComplaints').length+getQueue('pendingFriendRequests').length+(localStorage.getItem('pendingStudent')?1:0);}
 function updateSyncStatus(){
   const box=document.getElementById('syncStatus');if(!box)return;
   const count=pendingCount();
@@ -905,6 +905,16 @@ async function syncPending(){
       catch(e){remainingComplaints.push(item);}
     }
     setQueue('pendingComplaints',remainingComplaints);
+    const friendQueue=getQueue('pendingFriendRequests');
+    const remainingFriends=[];
+    for(const item of friendQueue){
+      try{
+        await withTimeout(db.collection('friendRequests').doc(item.fromUid+'_'+item.toUid).set(
+          {...item,createdAt:firebase.firestore.FieldValue.serverTimestamp()}),15000);
+        toast('اترسل طلب الصداقة لـ '+item.toName+' ✓');
+      }catch(e){remainingFriends.push(item);}
+    }
+    setQueue('pendingFriendRequests',remainingFriends);
   }catch(e){console.error(e);}
   syncing=false;updateSyncStatus();
 }
@@ -1190,8 +1200,19 @@ async function sendFriendRequest(){
     msg.style.color='#69f0ae';
     msg.textContent='اترسل طلب الصداقة لـ '+searchedFriend.name+' ✅';msg.scrollIntoView({behavior:'smooth',block:'center'});
     loadFriends();
-  }catch(e){msg.style.color='#ff8fa0';msg.textContent='ما اترسل ('+(e.code||e.message||'الشبكة ضعيفة')+')، حاول تاني';
-    toast('ما اترسل طلب الصداقة، حاول تاني');msg.scrollIntoView({behavior:'smooth',block:'center'});}
+  }catch(e){
+    const queue=getQueue('pendingFriendRequests');
+    if(!queue.some(q=>q.fromUid===s.uid&&q.toUid===uid)){
+      queue.push({fromUid:s.uid,fromName:s.name,fromPhoto:safeUrl(s.photo||''),fromCover:safeUrl(s.cover||''),
+        toUid:uid,toName:searchedFriend.name,toPhoto:safeUrl(searchedFriend.photo||''),
+        toCover:safeUrl(searchedFriend.cover||''),status:'pending',day:todayKey});
+      setQueue('pendingFriendRequests',queue);
+    }
+    msg.style.color='#ffd54f';
+    msg.textContent='اتحفظ طلب الصداقة، وحيترسل أول ما الشبكة ترجع ✅';
+    toast('اتحفظ الطلب، حيترسل لمن الشبكة ترجع');
+    msg.scrollIntoView({behavior:'smooth',block:'center'});updateSyncStatus();
+  }
 }
 async function answerRequest(id,status){
   await db.collection('friendRequests').doc(id).set({status},{merge:true});loadFriends();
