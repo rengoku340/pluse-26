@@ -355,8 +355,6 @@
       <div id="registerForm">
         <input id="name" placeholder="الاسم الكامل" autocomplete="name">
         <input id="uid" placeholder="الرقم الجامعي" inputmode="numeric" autocomplete="username">
-        <input id="phone" placeholder="رقم الهاتف، 10 أرقام" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel">
-        <input id="email" type="email" placeholder="الإيميل، اختياري" autocomplete="email">
         <select id="department">
           <option value="">اختر التخصص</option>
           <option>علوم الحاسوب</option><option>تقنية المعلومات</option>
@@ -369,7 +367,7 @@
         <button id="registerBtn" onclick="saveStudent()">تسجيل والدخول</button>
       </div>
       <div id="loginForm" style="display:none">
-        <input id="loginId" placeholder="الرقم الجامعي أو رقم الهاتف" inputmode="numeric">
+        <input id="loginId" placeholder="الرقم الجامعي" inputmode="numeric">
         <input id="loginPassword" type="password" placeholder="كلمة السر" autocomplete="current-password" onkeydown="if(event.key==='Enter')loginStudent()">
         <button class="alt" type="button" onclick="togglePassword()">👁️ إظهار/إخفاء كلمة السر</button>
         <label class="remember"><input type="checkbox" id="rememberLogin" checked> احفظ الجهاز ده</label>
@@ -428,7 +426,6 @@
       <div class="section-title">معلوماتي</div>
       <div class="box">
         <div class="info-row"><span>رقم الطالب</span><b id="studentUid"></b></div>
-        <div class="info-row"><span>رقم الهاتف</span><b id="studentPhone"></b></div>
         <div class="info-row"><span>التخصص</span><b id="studentDepartment"></b></div>
         <div class="info-row" style="border:none"><span>المستوى</span><b>المستوى الأول</b></div>
       </div>
@@ -812,15 +809,12 @@ function authMessage(text,ok){
 async function saveStudent(){
   const name=document.getElementById('name').value.trim();
   const uid=document.getElementById('uid').value.trim();
-  const phone=document.getElementById('phone').value.replace(/\s/g,'').trim();
-  const email=document.getElementById('email').value.trim();
   const department=document.getElementById('department').value;
   const password=document.getElementById('password').value;
   const password2=document.getElementById('password2').value;
   const remember=document.getElementById('rememberRegister').checked;
   const btn=document.getElementById('registerBtn');
   if(!name||!uid||!department)return authMessage('املأ الاسم والرقم الجامعي والتخصص');
-  if(!/^\d{10}$/.test(phone))return authMessage('رقم الهاتف لازم يكون 10 أرقام بالضبط');
   if(password.length<8)return authMessage('كلمة السر لازم تكون 8 أحرف على الأقل');
   if(password!==password2)return authMessage('كلمتي السر ما متطابقات');
   btn.disabled=true;authMessage('جاري التأكد من الرقم الجامعي...',true);
@@ -828,11 +822,9 @@ async function saveStudent(){
   let existing=null;
   try{const doc=await withTimeout(db.collection('students').doc(uid).get(),8000);
     if(doc.exists)existing=doc.data();}catch(e){}
-  if(existing&&existing.phone&&existing.phone!==phone){btn.disabled=false;
-    return authMessage('الرقم ده مسجل قبل كده، لو ده رقمك ادخل من تسجيل دخول');}
   if(existing&&existing.passwordHash&&existing.passwordHash!==passwordHash){btn.disabled=false;
     return authMessage('إنت مسجل قبل كده، ادخل من تسجيل دخول بكلمة سرك');}
-  const student={name,uid,phone,email,department,
+  const student={name,uid,department,
     photo:existing?safeUrl(existing.photo||''):'',cover:existing?safeUrl(existing.cover||''):''};
   sessionStorage.removeItem('enterAsStudent');
   const authUid=await ensureAuthAccount(uid,password,'students');
@@ -847,7 +839,7 @@ async function loginStudent(){
   const password=document.getElementById('loginPassword').value;
   const remember=document.getElementById('rememberLogin').checked;
   const btn=document.getElementById('loginBtn');
-  if(!id||!password)return authMessage('اكتب الرقم الجامعي أو الهاتف وكلمة السر');
+  if(!id||!password)return authMessage('اكتب الرقم الجامعي وكلمة السر');
   btn.disabled=true;authMessage('جاري تسجيل الدخول...',true);
   try{
     let doc=await db.collection('students').doc(id).get();
@@ -1084,7 +1076,6 @@ async function showMain(){
   document.getElementById('studentName').textContent=s.name;
   document.getElementById('studentSubtitle').textContent=(s.department||'')+' • المستوى الأول';
   document.getElementById('studentUid').textContent=s.uid;
-  document.getElementById('studentPhone').textContent=s.phone||'-';
   document.getElementById('studentDepartment').textContent=s.department||'-';
   drawGreeting();drawProfile();drawMyQr();updateSyncStatus();updateFingerprintButtons();
   loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();drawOffline();
@@ -1252,7 +1243,7 @@ async function searchFriend(){
           <div class="profile-avatar">${photo?`<img src="${escapeAttr(photo)}" alt="">`:escapeHtml((searchedFriend.name||'؟').trim().charAt(0))}</div>
           <b style="font-size:20px">${escapeHtml(searchedFriend.name)}</b><br>
           <small style="color:#bcd7f5">${escapeHtml(searchedFriend.department||'')} • ${escapeHtml(searchedFriend.uid)}<br>
-          ${searchedFriend.phone?'📞 '+escapeHtml(searchedFriend.phone):''}</small>
+          </small>
           <button class="green-btn" id="addFriendBtn" onclick="sendFriendRequest()">إضافة صديق</button>
           <button class="danger" data-uid="${escapeAttr(searchedFriend.uid)}" data-name="${escapeAttr(searchedFriend.name)}"
             onclick="blockPerson(this.dataset.uid,this.dataset.name)">حظر</button>
