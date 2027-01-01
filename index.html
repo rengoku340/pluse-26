@@ -511,25 +511,10 @@
 <nav class="bottom-nav" id="bottomNav" style="display:none">
   <button id="tab-home" class="active" onclick="openPage('home')"><span>🏠</span>الرئيسية</button>
   <button id="tab-attendance" onclick="openPage('attendance')"><span>▦</span>الحضور</button>
-  <button id="tab-friends" onclick="openPage('friends')"><span>👥</span>الأصدقاء<i class="nav-badge" id="unreadBadge"></i></button>
+  <button id="tab-friends" onclick="openPage('friends')"><span>👥</span>الأصدقاء</button>
   <button id="tab-library" onclick="openPage('library')"><span>📖</span>المكتبة</button>
   <button id="tab-more" onclick="openPage('more')"><span>☰</span>المزيد</button>
 </nav>
-
-<div id="chatScreen">
-  <div class="chat-head">
-    <button onclick="closeChat()">←</button>
-    <div class="friend-avatar" id="chatAvatar">؟</div>
-    <div class="chat-head-info"><b id="chatTitle"></b><small id="chatStatus">متصل</small></div>
-    <button onclick="blockCurrentFriend()" title="حظر">🚫</button>
-  </div>
-  <div id="chatMessages"></div>
-  <div class="chat-input-row">
-    <button id="voiceBtn" onclick="toggleVoice()" title="رسالة صوتية">🎤</button>
-    <input id="chatInput" placeholder="اكتب رسالة" onkeydown="if(event.key==='Enter')sendMessage()">
-    <button onclick="sendMessage()">➤</button>
-  </div>
-</div>
 
 <div id="viewer">
   <div class="viewer-head"><b id="viewerTitle"></b>
@@ -849,16 +834,7 @@ async function sendPresence(){
     name:s.name,uid:s.uid,phone:s.phone||'',department:s.department||'',
     photo:safeUrl(s.photo||''),lastSeen:Date.now(),day:todayKey},{merge:true});}catch(e){}
 }
-async function loadUnread(){
-  const s=me();if(!s)return;
-  try{
-    const snap=await db.collection('messages').where('toUid','==',s.uid).where('read','==',false).limit(100).get();
-    const count=snap.size;
-    const badge=document.getElementById('unreadBadge');
-    badge.textContent=count>99?'99+':count;
-    badge.style.display=count?'block':'none';
-  }catch(e){}
-}
+
 
 async function syncPending(){
   if(syncing||!navigator.onLine)return;
@@ -1005,8 +981,8 @@ async function showMain(){
   document.getElementById('studentPhone').textContent=s.phone||'-';
   document.getElementById('studentDepartment').textContent=s.department||'-';
   drawGreeting();drawProfile();drawMyQr();updateSyncStatus();updateFingerprintButtons();
-  loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();drawOffline();loadUnread();
-  clearInterval(unreadTimer);unreadTimer=setInterval(()=>{if(!document.hidden)loadUnread();},60000);
+  loadStats();loadMaterials();loadFriends();loadPolls();loadNotes();drawOffline();
+  
   syncPending();sendPresence();
   clearInterval(presenceTimer);presenceTimer=setInterval(sendPresence,180000);
 }
@@ -1228,10 +1204,9 @@ async function blockPerson(uid,name){
   const s=me();
   try{
     await db.collection('blocked').doc(s.uid+'_'+uid).set({ownerUid:s.uid,uid,name,day:todayKey});
-    alert('اتحظر '+name+' 🚫');closeChat();loadFriends();
+    alert('اتحظر '+name+' 🚫');loadFriends();
   }catch(e){alert('ما اتحظر، الشبكة ضعيفة');}
 }
-function blockCurrentFriend(){if(chatFriend)blockPerson(chatFriend.uid,chatFriend.name);}
 async function unblockPerson(uid,name){
   const s=me();
   await db.collection('blocked').doc(s.uid+'_'+uid).delete();
@@ -1274,8 +1249,6 @@ async function loadFriends(){
       ?friends.map(f=>`<div class="item"><div class="friend-row">
           ${friendAvatar(f)}
           <div class="friend-info"><b>${escapeHtml(f.name)}</b><br><small>${escapeHtml(f.uid)}</small></div>
-          <button class="small-btn" data-uid="${escapeAttr(f.uid)}" data-name="${escapeAttr(f.name)}" data-photo="${escapeAttr(safeUrl(f.photo||''))}"
-            onclick="openChat(this.dataset.uid,this.dataset.name,this.dataset.photo)">مراسلة</button>
           <button class="danger small-btn" data-uid="${escapeAttr(f.uid)}" data-name="${escapeAttr(f.name)}"
             onclick="blockPerson(this.dataset.uid,this.dataset.name)">حظر</button>
         </div></div>`).join('')
@@ -1293,100 +1266,6 @@ async function loadFriends(){
   }
 }
 function chatIdWith(uid){return [me().uid,uid].sort().join('_');}
-async function openChat(uid,name,photo){
-  chatFriend={uid,name,photo:safeUrl(photo)};
-  document.getElementById('chatScreen').classList.add('open');
-  document.body.style.overflow='hidden';
-  document.getElementById('chatTitle').textContent=name;
-  document.getElementById('chatAvatar').innerHTML=chatFriend.photo?`<img src="${escapeAttr(chatFriend.photo)}" alt="">`:escapeHtml((name||'؟').trim().charAt(0));
-  document.getElementById('chatStatus').textContent='جاري التحقق...';
-  try{
-    const doc=await db.collection('presence').doc(uid).get();
-    const lastSeen=doc.exists?(doc.data().lastSeen||0):0;
-    document.getElementById('chatStatus').textContent=Date.now()-lastSeen<120000?'متصل الآن 🟢':'غير متصل حالياً';
-  }catch(e){document.getElementById('chatStatus').textContent='';}
-  loadMessages(true);
-  clearInterval(chatTimer);chatTimer=setInterval(()=>loadMessages(false),4000);
-}
-function closeChat(){
-  chatFriend=null;clearInterval(chatTimer);
-  document.getElementById('chatScreen').classList.remove('open');
-  document.body.style.overflow='';loadUnread();
-}
-async function loadMessages(scroll){
-  if(!chatFriend)return;
-  try{
-    const snap=await db.collection('messages').where('chatId','==',chatIdWith(chatFriend.uid)).get();
-    const docs=snap.docs.map(d=>({id:d.id,...d.data()}))
-      .sort((a,b)=>((a.day||'')+(a.time||'')).localeCompare((b.day||'')+(b.time||'')));
-    for(const m of docs){
-      if(m.toUid===me().uid&&!m.read)
-        db.collection('messages').doc(m.id).set({read:true},{merge:true}).catch(()=>{});
-    }
-    const box=document.getElementById('chatMessages');
-    const wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<140;
-    box.innerHTML=docs.length
-      ?docs.map(m=>{
-        const audioUrl=safeUrl(m.audioUrl);
-        return `<div class="msg ${m.fromUid===me().uid?'me':'him'}">
-          ${m.type==='audio'&&audioUrl?`<audio controls preload="none" src="${escapeAttr(audioUrl)}"></audio>`:escapeHtml(m.text)}
-          <small>${escapeHtml(m.time||'')}${m.fromUid===me().uid?' <span class="ticks">'+(m.read?'✓✓':'✓')+'</span>':''}</small>
-        </div>`;
-      }).join('')
-      :"<p style='text-align:center;color:#8696a0'>ابدأ المحادثة بأول رسالة 👋</p>";
-    if(scroll||wasNearBottom)box.scrollTop=box.scrollHeight;
-  }catch(e){}
-}
-async function sendMessage(){
-  const input=document.getElementById('chatInput');
-  const text=input.value.trim();
-  if(!text||!chatFriend)return;
-  if(blocked.some(b=>b.uid===chatFriend.uid))return alert('إنت حاظر الزول ده');
-  const s=me();input.value='';
-  try{
-    await db.collection('messages').add({
-      chatId:chatIdWith(chatFriend.uid),fromUid:s.uid,fromName:s.name,
-      toUid:chatFriend.uid,text,type:'text',read:false,day:todayKey,
-      time:new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}),
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    loadMessages(true);
-  }catch(e){input.value=text;alert('الرسالة ما اترسلت، الشبكة ضعيفة');}
-}
-async function toggleVoice(){
-  const btn=document.getElementById('voiceBtn');
-  if(!chatFriend)return;
-  if(recording){mediaRecorder.stop();return;}
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    voiceChunks=[];
-    mediaRecorder=new MediaRecorder(stream);
-    mediaRecorder.ondataavailable=e=>voiceChunks.push(e.data);
-    mediaRecorder.onstop=async()=>{
-      recording=false;btn.classList.remove('recording');btn.textContent='🎤';
-      stream.getTracks().forEach(t=>t.stop());
-      const blob=new Blob(voiceChunks,{type:mediaRecorder.mimeType||'audio/webm'});
-      if(blob.size<1000)return;
-      btn.textContent='⏳';btn.disabled=true;
-      try{
-        const file=new File([blob],'voice-'+Date.now()+'.webm',{type:blob.type});
-        const uploaded=await appwriteStorage.createFile(BUCKET_ID,Appwrite.ID.unique(),file);
-        const audioUrl='https://fra.cloud.appwrite.io/v1/storage/buckets/'+BUCKET_ID+
-          '/files/'+encodeURIComponent(uploaded.$id)+'/view?project=6b33bf7000052ac7f45c';
-        const s=me();
-        await db.collection('messages').add({
-          chatId:chatIdWith(chatFriend.uid),fromUid:s.uid,fromName:s.name,
-          toUid:chatFriend.uid,text:'🎤 رسالة صوتية',type:'audio',audioUrl,
-          read:false,day:todayKey,
-          time:new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}),
-          createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-        loadMessages(true);
-      }catch(e){alert('ما اترسلت الرسالة الصوتية، الشبكة ضعيفة');}
-      btn.textContent='🎤';btn.disabled=false;
-    };
-    mediaRecorder.start();recording=true;btn.classList.add('recording');btn.textContent='⏹';
-  }catch(e){alert('اسمح للمايكروفون من المتصفح عشان تسجل');}
-}
-
 function sendComplaint(){
   const text=document.getElementById('complaint').value.trim();
   const msg=document.getElementById('complaintMsg');
