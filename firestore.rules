@@ -107,7 +107,9 @@ service cloud.firestore {
     match /friendRequests/{requestId} {
       allow get: if signedIn()
         && (resource == null || myUid() in [resource.data.fromUid, resource.data.toUid]);
-      allow list, update, delete: if signedIn()
+      allow list: if signedIn() && resource.data.toUid == myUid();
+      allow list: if signedIn() && resource.data.fromUid == myUid();
+      allow update, delete: if signedIn()
         && myUid() in [resource.data.fromUid, resource.data.toUid];
       allow create: if signedIn() && request.resource.data.fromUid == myUid();
     }
