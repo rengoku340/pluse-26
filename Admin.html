@@ -737,6 +737,7 @@ async function unlockAdminFingerprint(){
 }
 
 function enterApp(){
+  currentAdmin.role=String(currentAdmin.role||'').trim().toLowerCase()||(currentAdmin.uid===SUPER_ADMIN_UID?'super':'admin');
   setTimeout(syncPendingSession,1500);
   localStorage.setItem('pulseAdmin',JSON.stringify(currentAdmin));
   document.getElementById('login').style.display='none';
