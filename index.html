@@ -343,11 +343,7 @@
 
     <div class="page active" id="page-home">
       <div class="greeting" id="greeting"></div>
-      <div class="invite-card">
-        <b>🎓 tendz مع أصحابك أحلى</b>
-        <div>ادعُ زملاءك يسجلوا حضورهم ويتابعوا المواد معاك</div>
-        <button onclick="shareApp()">ادعُ أصحابك</button>
-      </div>
+      
       <div class="alert" id="surpriseAlert"></div>
       <div class="danger-alert" id="attendanceWarning"></div>
       <div class="exam-count" id="examCount"></div>
@@ -575,9 +571,20 @@ async function installApp(){
   document.getElementById('installBanner').style.display='none';
 }
 async function shareApp(){
-  const data={title:'tendz',text:'تطبيق tendz: حضور ومكتبة وأصدقاء',url:'https://rengoku340.github.io/pluse-26/'};
-  if(navigator.share){try{await navigator.share(data);}catch(e){}}
-  else{await navigator.clipboard.writeText(data.url);alert('اتنسخ رابط التطبيق ✅');}
+  toast('بيتجهز ملف التطبيق للمشاركة...');
+  try{
+    const res=await fetch('https://rengoku340.github.io/pluse-26/tendz.apk');
+    if(!res.ok)throw new Error('apk');
+    const blob=await res.blob();
+    const file=new File([blob],'tendz.apk',{type:'application/vnd.android.package-archive'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({title:'tendz',text:'تطبيق tendz: حضور ومكتبة وأصدقاء',files:[file]});
+      return;
+    }
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='tendz.apk';a.click();URL.revokeObjectURL(a.href);
+    toast('اتنزل ملف التطبيق، شاركو من ملفاتك');
+  }catch(e){toast('ما قدرنا نجهز ملف التطبيق، الشبكة ضعيفة');}
 }
 function updateOfflineBar(){document.getElementById('offlineBar').style.display=navigator.onLine?'none':'block';}
 window.addEventListener('online',updateOfflineBar);
