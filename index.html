@@ -21,6 +21,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@16.0.2/dist/iife/sdk.js"></script>
 <style>
   *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -594,6 +595,7 @@
 <div id="viewer">
   <div class="viewer-head"><b id="viewerTitle"></b>
     <button class="danger" onclick="closeViewer()">إقفال ✕</button></div>
+  <div id="pdfPages" style="flex:1;overflow:auto;background:#2b3139;padding:10px;display:none"></div>
   <iframe id="viewerFrame" allowfullscreen></iframe>
   <div class="viewer-foot">
     <button class="green-btn" onclick="downloadCurrent()">تنزيل وحفظ أوفلاين</button>
@@ -1554,15 +1556,41 @@ function downloadUrl(material){
   if(id&&u.includes('drive.google.com'))return 'https://drive.google.com/uc?export=download&id='+id;
   return u;
 }
+async function renderPdf(url){
+  const box=document.getElementById('pdfPages');
+  const frame=document.getElementById('viewerFrame');
+  box.innerHTML='<p style="text-align:center;color:#fff;padding:30px">بيتفتح الملف جوة التطبيق...</p>';
+  box.style.display='block';frame.style.display='none';
+  try{
+    if(!window.pdfjsLib)throw new Error('pdfjs');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument(url).promise;
+    box.innerHTML='';
+    for(let n=1;n<=pdf.numPages;n++){
+      const page=await pdf.getPage(n);
+      const viewport=page.getViewport({scale:Math.min(2,(box.clientWidth-20)/page.getViewport({scale:1}).width)});
+      const canvas=document.createElement('canvas');
+      canvas.width=viewport.width;canvas.height=viewport.height;
+      canvas.style.cssText='width:100%;margin:0 auto 12px;display:block;border-radius:8px;background:#fff';
+      box.appendChild(canvas);
+      await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+    }
+  }catch(e){
+    box.style.display='none';frame.style.display='block';frame.src=url;
+  }
+}
 function openViewer(material){
   if(!material)return;
   const u=previewUrl(material.url);
   if(!u)return alert('الرابط غير صالح');
   currentMaterial=material;
   document.getElementById('viewerTitle').textContent=(material.subject?material.subject+' - ':'')+material.title;
-  document.getElementById('viewerFrame').src=u;
   document.getElementById('viewer').classList.add('open');
   document.body.style.overflow='hidden';
+  const isPdf=/\.pdf(\?|$)/i.test(material.url||'')||(material.fileName||'').toLowerCase().endsWith('.pdf');
+  if(isPdf&&!u.includes('drive.google.com'))renderPdf(downloadUrl(material));
+  else{document.getElementById('pdfPages').style.display='none';
+    const f=document.getElementById('viewerFrame');f.style.display='block';f.src=u;}
 }
 function openMaterial(index){openViewer(materials[index]);}
 function openHomework(index){openViewer(homeworks[index]);}
@@ -1584,7 +1612,7 @@ async function downloadFile(material){
     const objUrl=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=objUrl;a.download=filename;a.click();
     setTimeout(()=>URL.revokeObjectURL(objUrl),4000);
-    alert('اتنزل واتحفظ جوة التطبيق، حيفتح أوفلاين ✅');
+    toast('اتنزل واتحفظ جوة التطبيق، حيفتح أوفلاين');
   }catch(e){
     const a=document.createElement('a');a.href=url;a.download=filename;a.rel='noopener';a.click();
   }
