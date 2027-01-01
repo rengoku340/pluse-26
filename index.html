@@ -1173,8 +1173,8 @@ async function sendFriendRequest(){
   const s=me();if(!searchedFriend)return;
   const uid=searchedFriend.uid;toast('بيترسل طلب الصداقة...');
   try{
-    const existing1=await db.collection('friendRequests').doc(s.uid+'_'+uid).get();
-    const existing2=await db.collection('friendRequests').doc(uid+'_'+s.uid).get();
+    const existing1=await withTimeout(db.collection('friendRequests').doc(s.uid+'_'+uid).get(),10000).catch(()=>({exists:false}));
+    const existing2=await withTimeout(db.collection('friendRequests').doc(uid+'_'+s.uid).get(),10000).catch(()=>({exists:false}));
     if(existing1.exists||existing2.exists){
       const status=(existing1.exists?existing1:existing2).data().status;
       msg.style.color='#ffd54f';
@@ -1189,7 +1189,7 @@ async function sendFriendRequest(){
     msg.style.color='#69f0ae';
     msg.textContent='اترسل طلب الصداقة لـ '+searchedFriend.name+' ✅';
     loadFriends();
-  }catch(e){msg.style.color='#ff8fa0';msg.textContent='ما اترسل، الشبكة ضعيفة';}
+  }catch(e){msg.style.color='#ff8fa0';msg.textContent='ما اترسل ('+(e.code||'الشبكة ضعيفة')+')، حاول تاني';}
 }
 async function answerRequest(id,status){
   await db.collection('friendRequests').doc(id).set({status},{merge:true});loadFriends();
