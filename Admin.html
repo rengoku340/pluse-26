@@ -674,7 +674,7 @@ async function adminLogin(){
     currentAdmin={
       name:name||d.name||(uid===SUPER_ADMIN_UID?SUPER_ADMIN_NAME:uid),
       uid,
-      role:d.role||(uid===SUPER_ADMIN_UID?'super':'admin')
+      role:String(d.role||'').trim().toLowerCase()||(uid===SUPER_ADMIN_UID?'super':'admin')
     };
     enterApp();
   }catch(e){msg.style.color='#ff8fa0';
