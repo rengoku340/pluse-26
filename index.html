@@ -602,7 +602,17 @@
 <div id="fileReader" style="display:none"></div>
 
 <script>
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
+if('serviceWorker' in navigator){
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(refreshing)return;refreshing=true;location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(r=>{
+    r.update();
+    setInterval(()=>r.update(),60000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update();});
+  }).catch(()=>{});
+}
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;
   if(!localStorage.getItem('installDismissed')&&!window.matchMedia('(display-mode: standalone)').matches)

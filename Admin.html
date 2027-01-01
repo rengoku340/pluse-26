@@ -525,7 +525,17 @@
 
 <script>
 window.addEventListener('load',()=>setTimeout(()=>{const sp=document.getElementById('splash');if(sp){sp.classList.add('hide');setTimeout(()=>sp.remove(),500);}},450));
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
+if('serviceWorker' in navigator){
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(refreshing)return;refreshing=true;location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(r=>{
+    r.update();
+    setInterval(()=>r.update(),60000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update();});
+  }).catch(()=>{});
+}
 firebase.initializeApp({
   apiKey:"AIzaSyDT6nJ8DgO8NwEAsedaQJk_SEDL8-Eu9x8",
   authDomain:"pluse-26.firebaseapp.com",
